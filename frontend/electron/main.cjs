@@ -169,6 +169,15 @@ function createTray() {
   tray.on('click', createWindow);
 }
 
+ipcMain.handle('get-auto-launch', () => {
+  return app.getLoginItemSettings().openAtLogin;
+});
+
+ipcMain.handle('set-auto-launch', (_event, enabled) => {
+  app.setLoginItemSettings({ openAtLogin: Boolean(enabled) });
+  return app.getLoginItemSettings().openAtLogin;
+});
+
 ipcMain.on('open-dashboard', createWindow);
 ipcMain.on('hide-widget', () => {
   if (widgetWindow && !widgetWindow.isDestroyed()) {

@@ -53,6 +53,25 @@ type Stats = {
   applications: AppUsage[];
 };
 
+type AppCategory = "Focus" | "Browsing" | "Entertainment" | "Other";
+
+const CATEGORY_STORAGE_KEY = "screentime_app_categories";
+const CATEGORIES: AppCategory[] = ["Focus", "Browsing", "Entertainment", "Other"];
+
+function defaultCategoryForApp(name: string): AppCategory {
+  const app = name.toLowerCase();
+  if (/code|terminal|powershell|cmd|pycharm|idea|notepad|word|excel|obsidian|notion|figma|iterm/.test(app)) {
+    return "Focus";
+  }
+  if (/brave|chrome|msedge|firefox|safari|opera|arc/.test(app)) {
+    return "Browsing";
+  }
+  if (/vlc|mpv|spotify|netflix|primevideo|steam|epicgames|discord|wmplayer|potplayer/.test(app)) {
+    return "Entertainment";
+  }
+  return "Other";
+}
+
 function formatDuration(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(safe / 3600);
@@ -185,6 +204,70 @@ function App() {
   const applications = stats?.applications ?? [];
   const totalSeconds = stats?.total_seconds ?? 0;
   const limitSeconds = limitMinutes * 60;
+
+  const desktopApi = (window as unknown as {
+    screenTimeDesktop?: {
+      getAutoLaunch?: () => Promise<boolean>;
+      setAutoLaunch?: (enabled: boolean) => Promise<boolean>;
+    };
+  }).screenTimeDesktop;
+
+  const [autoLaunch, setAutoLaunch] = useState(false);
+  const autoLaunchSupported = Boolean(desktopApi?.getAutoLaunch && desktopApi?.setAutoLaunch);
+
+  useEffect(() => {
+    if (!desktopApi?.getAutoLaunch) return;
+    desktopApi.getAutoLaunch().then((val) => setAutoLaunch(Boolean(val))).catch(() => {});
+  }, []);
+
+  async function toggleAutoLaunch() {
+    if (!desktopApi?.setAutoLaunch) return;
+    try {
+      const next = await desktopApi.setAutoLaunch(!autoLaunch);
+      setAutoLaunch(Boolean(next));
+    } catch {
+      // ignore IPC failure
+    }
+  }
+
+  const [appCategories, setAppCategories] = useState<Record<string, AppCategory>>(() => {
+    try {
+      const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, AppCategory>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  function getCategory(appName: string): AppCategory {
+    return appCategories[appName] ?? defaultCategoryForApp(appName);
+  }
+
+  function setAppCategory(appName: string, category: AppCategory) {
+    setAppCategories((prev) => {
+      const next = { ...prev, [appName]: category };
+      try {
+        localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage failure
+      }
+      return next;
+    });
+  }
+
+  const appsList = stats?.applications ?? [];
+  const totalSecondsForCategories = appsList.reduce((sum, item) => sum + item.seconds, 0);
+  const categoryTotals = CATEGORIES.map((cat) => {
+    const secs = appsList
+      .filter((item) => getCategory(item.app_name) === cat)
+      .reduce((sum, item) => sum + item.seconds, 0);
+    return {
+      category: cat,
+      seconds: secs,
+      percent: totalSecondsForCategories > 0 ? Math.round((secs / totalSecondsForCategories) * 100) : 0,
+    };
+  });
+  const focusPercent = categoryTotals.find((c) => c.category === "Focus")?.percent ?? 0;
   const limitPercent =
     limitSeconds > 0
       ? Math.min((totalSeconds / limitSeconds) * 100, 100)
@@ -912,6 +995,49 @@ function App() {
                 </article>
               </section>
 
+              <section className="panel">
+                <div className="panel-header">
+                  <div>
+                    <div className="panel-kicker">FOCUS &amp; CATEGORIES</div>
+                    <h2>Focus score: {focusPercent}%</h2>
+                    <p>Tag apps below to separate deep work from browsing and entertainment.</p>
+                  </div>
+                </div>
+
+                <div className="category-grid">
+                  {categoryTotals.map((item) => (
+                    <div key={item.category} className="category-stat">
+                      <div className="category-stat-top">
+                        <strong>{item.category}</strong>
+                        <span>{formatDuration(item.seconds)} ({item.percent}%)</span>
+                      </div>
+                      <div className="category-bar">
+                        <div className={`category-fill cat-${item.category.toLowerCase()}`} style={{ width: `${item.percent}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {appsList.length > 0 && (
+                  <div className="app-category-list">
+                    {appsList.slice(0, 8).map((app) => (
+                      <div key={app.app_name} className="app-category-row">
+                        <span>{friendlyName(app.app_name)} · {formatDuration(app.seconds)}</span>
+                        <select
+                          aria-label={`Category for ${app.app_name}`}
+                          value={getCategory(app.app_name)}
+                          onChange={(e) => setAppCategory(app.app_name, e.target.value as AppCategory)}
+                        >
+                          {CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>{cat}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
               {renderChart()}
               {renderApplications(false)}
             </section>
@@ -976,6 +1102,35 @@ function App() {
                     </p>
                   </div>
                   <strong>{Math.round(limitPercent)}%</strong>
+                </div>
+              </section>
+
+              <section className="panel settings-page-panel">
+                <div className="panel-header">
+                  <div>
+                    <div className="panel-kicker">STARTUP &amp; SYSTEM</div>
+                    <h2>Background launch</h2>
+                    <p>Start the Screen Time Tracker tray app automatically when you sign in.</p>
+                  </div>
+                </div>
+
+                <div className="settings-option">
+                  <div>
+                    <strong>Start automatically at login</strong>
+                    <p>
+                      {autoLaunchSupported
+                        ? "Runs quietly in your system tray without opening a browser."
+                        : "Available in the packaged desktop app (.exe / .dmg)."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`auto-launch-btn ${autoLaunch ? "is-on" : ""}`}
+                    disabled={!autoLaunchSupported}
+                    onClick={() => void toggleAutoLaunch()}
+                  >
+                    {autoLaunch ? "Enabled" : "Disabled"}
+                  </button>
                 </div>
               </section>
 
