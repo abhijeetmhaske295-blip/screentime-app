@@ -42,7 +42,7 @@ async function ensureBackendRunning() {
 }
 
 const isDev = !app.isPackaged;
-const iconPath = path.join(__dirname, 'icon.png');
+const iconPath = path.join(__dirname, 'app-icon.png');
 
 function createWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -59,6 +59,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     title: 'Screen Time Tracker',
+    icon: path.join(__dirname, 'app-icon.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
