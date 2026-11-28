@@ -57,14 +57,14 @@
                                      ],
                   "win":  {
                               "target":  "nsis",
-                              "icon":  "electron/icon.png"
+                              "icon":  "electron/app-icon.png"
                           },
                   "mac":  {
                               "target":  [
                                              "dmg",
                                              "zip"
                                          ],
-                              "icon":  "electron/icon.png",
+                              "icon":  "electron/app-icon.png",
                               "category":  "public.app-category.productivity"
                           }
               }

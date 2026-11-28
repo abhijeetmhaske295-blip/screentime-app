@@ -53,6 +53,8 @@ jobs:
 
       - name: Build Electron installer
         working-directory: frontend
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           npm ci
           npm run build
