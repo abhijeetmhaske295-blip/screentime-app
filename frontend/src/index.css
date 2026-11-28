@@ -3,16 +3,18 @@
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #f3f2ff;
-  background: #10111b;
+  font-size: 14px;
+  font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
-  font-weight: 400;
-  font-size: 14px;
   font-feature-settings: "ss01" on;
+
+  color: #000000;
+  background: #FFFDF2;
+  color-scheme: light;
 }
 
 * {
@@ -22,16 +24,22 @@
 html {
   min-width: 320px;
   min-height: 100%;
-  background: #10111b;
+  background: #FFFDF2;
+  scroll-behavior: smooth;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background: #FFFDF2;
 }
 
-body, button, input, select {
+body,
+button,
+input,
+select,
+textarea {
   font-family: "DM Sans", sans-serif;
 }
 
@@ -40,21 +48,34 @@ button {
 }
 
 button:focus-visible,
-select:focus-visible {
-  outline: 2px solid #a78bfa;
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #000000;
   outline-offset: 3px;
 }
 
 button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 ::selection {
-  background: #8b5cf6;
-  color: white;
+  background: #000000;
+  color: #FFFDF2;
 }
 
 #root {
   min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
