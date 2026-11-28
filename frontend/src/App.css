@@ -1504,3 +1504,43 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.settings-page-panel {
+  margin-bottom: 22px;
+}
+
+.settings-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border, #e7e2d5);
+}
+
+.settings-option > div {
+  min-width: 0;
+}
+
+.settings-option strong {
+  font-size: 14px;
+}
+
+.settings-option p {
+  margin: 6px 0 0;
+  color: var(--muted, #777469);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.settings-option .settings-button {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .settings-option {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AppWindow,
-  ArrowDownRight,
   ArrowUpRight,
   Clock3,
   Code2,
@@ -32,9 +31,10 @@ import {
 import "./App.css";
 
 const API = "http://127.0.0.1:8000";
-const DAILY_LIMIT_MINUTES = 240;
+const DEFAULT_LIMIT = 240;
 
 type Theme = "light" | "dark";
+type Page = "Overview" | "Applications" | "Insights" | "Settings";
 
 type AppUsage = {
   app_name: string;
@@ -68,21 +68,11 @@ function friendlyName(name: string): string {
 function getAppIcon(name: string) {
   const app = name.toLowerCase();
 
-  if (app.includes("chrome") || app.includes("firefox") || app.includes("msedge")) {
-    return Globe;
-  }
-  if (app.includes("code") || app.includes("idea") || app.includes("notepad")) {
-    return Code2;
-  }
-  if (app.includes("game") || app.includes("steam") || app.includes("riot")) {
-    return Gamepad2;
-  }
-  if (app.includes("explorer") || app.includes("window")) {
-    return Monitor;
-  }
-  if (app.includes("spotify") || app.includes("music")) {
-    return Activity;
-  }
+  if (/chrome|firefox|msedge|browser/.test(app)) return Globe;
+  if (/code|idea|notepad|visual studio/.test(app)) return Code2;
+  if (/game|steam|riot/.test(app)) return Gamepad2;
+  if (/explorer|window/.test(app)) return Monitor;
+  if (/spotify|music/.test(app)) return Activity;
 
   return AppWindow;
 }
@@ -97,9 +87,7 @@ function getInitialTheme(): Theme {
   try {
     const saved = localStorage.getItem("screen-time-theme");
 
-    if (saved === "light" || saved === "dark") {
-      return saved;
-    }
+    if (saved === "light" || saved === "dark") return saved;
 
     return window.matchMedia("(prefers-color-scheme: dark)").matches
       ? "dark"
@@ -115,11 +103,19 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [activeNav, setActiveNav] = useState("Overview");
-  const [limitMinutes, setLimitMinutes] = useState(DAILY_LIMIT_MINUTES);
-  const [showSettings, setShowSettings] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [activeNav, setActiveNav] = useState<Page>("Overview");
+  const [limitMinutes, setLimitMinutes] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("screen-time-goal"));
+      return [120, 180, 240, 300, 360, 480].includes(saved)
+        ? saved
+        : DEFAULT_LIMIT;
+    } catch {
+      return DEFAULT_LIMIT;
+    }
+  });
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const toggleTheme = () => {
     setTheme((current) => {
@@ -128,11 +124,21 @@ function App() {
       try {
         localStorage.setItem("screen-time-theme", next);
       } catch {
-        // Theme switching remains available without browser storage.
+        // Theme still changes if storage is unavailable.
       }
 
       return next;
     });
+  };
+
+  const changeGoal = (value: number) => {
+    setLimitMinutes(value);
+
+    try {
+      localStorage.setItem("screen-time-goal", String(value));
+    } catch {
+      // The goal remains usable for this session.
+    }
   };
 
   const loadData = useCallback(async (manual = false) => {
@@ -149,7 +155,8 @@ function App() {
       }
 
       const statsData: Stats = await statsResponse.json();
-      const dailyData: { days: DailyTotal[] } = await dailyResponse.json();
+      const dailyData: { days: DailyTotal[] } =
+        await dailyResponse.json();
 
       setStats(statsData);
       setDaily(dailyData.days ?? []);
@@ -216,6 +223,13 @@ function App() {
   );
   const averageDaily = weeklyTotal / 7;
   const topApp = applications[0];
+  const light = theme === "light";
+
+  const chartText = light ? "#777469" : "#A09D92";
+  const chartGrid = light ? "#E7E2D5" : "#303030";
+  const chartLine = light ? "#000000" : "#FFFDF2";
+  const tooltipBg = light ? "#FFFDF2" : "#111111";
+  const tooltipBorder = light ? "#E7E2D5" : "#333333";
 
   const displayDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -223,12 +237,295 @@ function App() {
     day: "numeric",
   });
 
-  const light = theme === "light";
-  const chartText = light ? "#777469" : "#A09D92";
-  const chartGrid = light ? "#E7E2D5" : "#303030";
-  const chartLine = light ? "#000000" : "#FFFDF2";
-  const tooltipBg = light ? "#FFFDF2" : "#111111";
-  const tooltipBorder = light ? "#E7E2D5" : "#333333";
+  const navigate = (page: Page) => {
+    setActiveNav(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const renderChart = () => (
+    <article className="panel chart-panel">
+      <div className="panel-header">
+        <div>
+          <div className="panel-kicker">ACTIVITY OVERVIEW</div>
+          <h2>Your weekly rhythm</h2>
+          <p>Daily screen time over the last seven days</p>
+        </div>
+        <div className="chart-legend">
+          <span />
+          Screen time
+        </div>
+      </div>
+
+      <div className="chart-summary">
+        <div>
+          <strong>{formatDuration(weeklyTotal)}</strong>
+          <span>Total this week</span>
+        </div>
+        <div className="chart-summary-divider" />
+        <div>
+          <strong className="average-value">
+            {formatDuration(averageDaily)}
+          </strong>
+          <span>Daily average</span>
+        </div>
+      </div>
+
+      <div className="chart-container">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={chartData}
+            margin={{ top: 12, right: 8, left: -20, bottom: 0 }}
+          >
+            <defs>
+              <linearGradient
+                id="usageGradient"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="0%"
+                  stopColor={chartLine}
+                  stopOpacity={0.16}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={chartLine}
+                  stopOpacity={0}
+                />
+              </linearGradient>
+            </defs>
+
+            <CartesianGrid
+              stroke={chartGrid}
+              strokeDasharray="3 5"
+              vertical={false}
+            />
+
+            <XAxis
+              dataKey="day"
+              tick={{ fill: chartText, fontSize: 12 }}
+              axisLine={false}
+              tickLine={false}
+              dy={10}
+            />
+
+            <YAxis
+              tick={{ fill: chartText, fontSize: 11 }}
+              axisLine={false}
+              tickLine={false}
+              tickFormatter={(value: number) => `${value}h`}
+            />
+
+            <Tooltip
+              contentStyle={{
+                background: tooltipBg,
+                border: `1px solid ${tooltipBorder}`,
+                borderRadius: 10,
+                color: chartLine,
+                fontSize: 12,
+              }}
+              labelStyle={{ color: chartText, marginBottom: 4 }}
+              formatter={(_value, _name, item) => [
+                item.payload.display,
+                "Screen time",
+              ]}
+              labelFormatter={(_label, payload) =>
+                payload?.[0]?.payload?.date ?? ""
+              }
+            />
+
+            <Area
+              type="monotone"
+              dataKey="hours"
+              stroke={chartLine}
+              strokeWidth={2}
+              fill="url(#usageGradient)"
+              activeDot={{
+                r: 5,
+                fill: chartLine,
+                stroke: tooltipBg,
+                strokeWidth: 2,
+              }}
+              dot={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="chart-note">
+        <span />
+        Data refreshes automatically every 10 seconds
+      </div>
+    </article>
+  );
+
+  const renderApplications = (showAll = true) => (
+    <article className="panel apps-panel">
+      <div className="panel-header apps-header">
+        <div>
+          <div className="panel-kicker">APP BREAKDOWN</div>
+          <h2>{showAll ? "All applications" : "Where your time goes"}</h2>
+          <p>Applications ranked by today's recorded usage</p>
+        </div>
+
+        {!showAll && (
+          <button
+            className="view-all"
+            onClick={() => navigate("Applications")}
+          >
+            View all <ArrowUpRight size={14} />
+          </button>
+        )}
+      </div>
+
+      {applications.length > 0 ? (
+        <div className="apps-list">
+          {(showAll ? applications : applications.slice(0, 5)).map((app) => {
+            const Icon = getAppIcon(app.app_name);
+            const percentage =
+              totalSeconds > 0
+                ? (app.seconds / totalSeconds) * 100
+                : 0;
+
+            return (
+              <div className="app-row" key={app.app_name}>
+                <div className="app-icon">
+                  <Icon size={18} />
+                </div>
+
+                <div className="app-info">
+                  <div className="app-name">
+                    {friendlyName(app.app_name)}
+                  </div>
+                  <div className="app-bar-track">
+                    <div
+                      className="app-bar-fill"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="app-percentage">
+                  {Math.round(percentage)}%
+                </div>
+                <div className="app-duration">
+                  {formatDuration(app.seconds)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="empty-state">
+          <div className="empty-icon">
+            <Coffee size={24} />
+          </div>
+          <strong>
+            {loading ? "Loading your activity..." : "Your activity starts here"}
+          </strong>
+          <p>
+            {error
+              ? "Start the Python backend, then refresh this page."
+              : "Use your PC while the tracker is running. Your application usage will appear here."}
+          </p>
+          {!loading && (
+            <button
+              className="empty-refresh"
+              onClick={() => void loadData(true)}
+            >
+              <RefreshCw size={14} />
+              Refresh activity
+            </button>
+          )}
+        </div>
+      )}
+
+      {applications.length > 0 && (
+        <div className="apps-footer">
+          <span>
+            <span className="footer-dot" />
+            Tracking {applications.length} application
+            {applications.length === 1 ? "" : "s"}
+          </span>
+          <span>Sorted by usage</span>
+        </div>
+      )}
+    </article>
+  );
+
+  const renderGoal = () => (
+    <article className="panel goal-panel">
+      <div className="panel-header">
+        <div>
+          <div className="panel-kicker">PERSONAL GOAL</div>
+          <h2>Daily balance</h2>
+          <p>Make your screen time count</p>
+        </div>
+        <div className="panel-heading-icon">
+          <Target size={19} />
+        </div>
+      </div>
+
+      <div className="goal-ring-wrap">
+        <svg
+          className="goal-ring"
+          viewBox="0 0 200 200"
+          role="img"
+          aria-label={`${Math.round(limitPercent)} percent of daily limit used`}
+        >
+          <circle cx="100" cy="100" r="78" className="ring-track" />
+          <circle
+            cx="100"
+            cy="100"
+            r="78"
+            className="ring-progress"
+            strokeDasharray={`${2 * Math.PI * 78}`}
+            strokeDashoffset={`${2 * Math.PI * 78 * (1 - limitPercent / 100)}`}
+          />
+        </svg>
+
+        <div className="ring-center">
+          <div className="ring-icon">
+            <Clock3 size={18} />
+          </div>
+          <strong>
+            {Math.round(limitPercent)}
+            <span>%</span>
+          </strong>
+          <span className="ring-caption">OF DAILY GOAL</span>
+        </div>
+      </div>
+
+      <div className="goal-details">
+        <div>
+          <span className="detail-dot" />
+          <span>Used today</span>
+          <strong>{formatDuration(totalSeconds)}</strong>
+        </div>
+        <div>
+          <span className="detail-dot muted-dot" />
+          <span>Daily goal</span>
+          <strong>{formatDuration(limitSeconds)}</strong>
+        </div>
+        <div className="goal-remaining">
+          <span>
+            {totalSeconds >= limitSeconds
+              ? "You've reached your goal"
+              : "Time remaining"}
+          </span>
+          <strong>
+            {formatDuration(Math.max(0, limitSeconds - totalSeconds))}
+          </strong>
+        </div>
+      </div>
+
+      <button className="goal-button" onClick={() => navigate("Settings")}>
+        Adjust daily goal <ArrowUpRight size={15} />
+      </button>
+    </article>
+  );
 
   return (
     <div className="app-shell" data-theme={theme}>
@@ -250,7 +547,8 @@ function App() {
         <nav className="navigation" aria-label="Main navigation">
           <button
             className={`nav-item ${activeNav === "Overview" ? "active" : ""}`}
-            onClick={() => setActiveNav("Overview")}
+            onClick={() => navigate("Overview")}
+            aria-current={activeNav === "Overview" ? "page" : undefined}
           >
             <LayoutDashboard size={18} />
             <span>Overview</span>
@@ -258,7 +556,8 @@ function App() {
 
           <button
             className={`nav-item ${activeNav === "Applications" ? "active" : ""}`}
-            onClick={() => setActiveNav("Applications")}
+            onClick={() => navigate("Applications")}
+            aria-current={activeNav === "Applications" ? "page" : undefined}
           >
             <AppWindow size={18} />
             <span>Applications</span>
@@ -266,7 +565,8 @@ function App() {
 
           <button
             className={`nav-item ${activeNav === "Insights" ? "active" : ""}`}
-            onClick={() => setActiveNav("Insights")}
+            onClick={() => navigate("Insights")}
+            aria-current={activeNav === "Insights" ? "page" : undefined}
           >
             <TrendingUp size={18} />
             <span>Insights</span>
@@ -276,8 +576,9 @@ function App() {
         <div className="side-label tools-label">PREFERENCES</div>
 
         <button
-          className={`nav-item ${showSettings ? "active" : ""}`}
-          onClick={() => setShowSettings((value) => !value)}
+          className={`nav-item ${activeNav === "Settings" ? "active" : ""}`}
+          onClick={() => navigate("Settings")}
+          aria-current={activeNav === "Settings" ? "page" : undefined}
         >
           <Settings2 size={18} />
           <span>Settings</span>
@@ -295,12 +596,10 @@ function App() {
           <span className="theme-toggle-icon" aria-hidden="true">
             {light ? <Sun size={18} /> : <Moon size={18} />}
           </span>
-
           <span className="theme-toggle-copy">
             <strong>{light ? "Light mode" : "Dark mode"}</strong>
             <small>{light ? "A little sunshine" : "A quieter mood"}</small>
           </span>
-
           <span className={`theme-toggle-track ${light ? "" : "is-dark"}`}>
             <span className="theme-toggle-thumb" />
           </span>
@@ -354,7 +653,7 @@ function App() {
 
             <button
               className="settings-button"
-              onClick={() => setShowSettings((value) => !value)}
+              onClick={() => navigate("Settings")}
             >
               <Settings2 size={16} />
               Settings
@@ -363,36 +662,6 @@ function App() {
         </header>
 
         <div className="page-content">
-          <section className="welcome-row">
-            <div>
-              <div className="eyebrow">
-                <span className="eyebrow-mark">✳</span>
-                YOUR DIGITAL WELLNESS
-              </div>
-
-              <h1>
-                Your time, <span>in focus.</span>
-              </h1>
-
-              <p className="welcome-subtitle">
-                A clearer picture of how you spend your time on your PC.
-              </p>
-
-              <div className="date-line">
-                <Clock3 size={14} />
-                {displayDate}
-              </div>
-            </div>
-
-            <div className="welcome-decoration" aria-hidden="true">
-              <div className="decor-orbit orbit-one" />
-              <div className="decor-orbit orbit-two" />
-              <div className="decor-core">
-                <Clock3 size={28} />
-              </div>
-            </div>
-          </section>
-
           {error && (
             <div className="error-banner" role="alert">
               <span className="error-indicator" />
@@ -404,435 +673,379 @@ function App() {
             </div>
           )}
 
-          {showSettings && (
-            <section className="settings-panel">
-              <div>
-                <strong>
-                  <Target size={18} />
-                  Daily screen-time goal
-                </strong>
-                <p>Choose a personal limit for your daily usage.</p>
-              </div>
+          {activeNav === "Overview" && (
+            <>
+              <section className="welcome-row">
+                <div>
+                  <div className="eyebrow">
+                    <span className="eyebrow-mark">✳</span>
+                    YOUR DIGITAL WELLNESS
+                  </div>
+                  <h1>
+                    Your time, <span>in focus.</span>
+                  </h1>
+                  <p className="welcome-subtitle">
+                    A clearer picture of how you spend your time on your PC.
+                  </p>
+                  <div className="date-line">
+                    <Clock3 size={14} />
+                    {displayDate}
+                  </div>
+                </div>
+                <div className="welcome-decoration" aria-hidden="true">
+                  <div className="decor-orbit orbit-one" />
+                  <div className="decor-orbit orbit-two" />
+                  <div className="decor-core">
+                    <Clock3 size={28} />
+                  </div>
+                </div>
+              </section>
 
-              <label className="limit-select">
-                <span className="sr-only">Daily screen-time limit</span>
-                <select
-                  value={limitMinutes}
-                  onChange={(event) =>
-                    setLimitMinutes(Number(event.target.value))
-                  }
-                >
-                  <option value={120}>2 hours</option>
-                  <option value={180}>3 hours</option>
-                  <option value={240}>4 hours</option>
-                  <option value={300}>5 hours</option>
-                  <option value={360}>6 hours</option>
-                  <option value={480}>8 hours</option>
-                </select>
-              </label>
+              <section className="stats-grid" aria-label="Today's statistics">
+                <article className="stat-card featured-stat">
+                  <div className="stat-top">
+                    <div className="stat-icon">
+                      <Clock3 size={19} />
+                    </div>
+                    <span className="stat-tag">TODAY</span>
+                  </div>
+                  <div className="stat-label">Total screen time</div>
+                  <div className="stat-value">
+                    {loading && !stats ? "—" : formatDuration(totalSeconds)}
+                  </div>
+                  <div className="stat-foot">
+                    <Activity size={14} />
+                    Tracked across your active apps
+                  </div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon">
+                      <AppWindow size={19} />
+                    </div>
+                    <span className="stat-neutral">MONITORED</span>
+                  </div>
+                  <div className="stat-label">Active applications</div>
+                  <div className="stat-value">
+                    {loading && !stats ? "—" : applications.length}
+                  </div>
+                  <div className="stat-foot">Unique apps recorded today</div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon">
+                      <Target size={19} />
+                    </div>
+                    <span className="stat-neutral">DAILY GOAL</span>
+                  </div>
+                  <div className="stat-value">
+                    {Math.round(limitPercent)}
+                    <span className="value-unit">%</span>
+                  </div>
+                  <div className="stat-label">Of your daily limit used</div>
+                  <div
+                    className="progress-track"
+                    role="progressbar"
+                    aria-label="Daily screen-time goal"
+                    aria-valuenow={Math.round(limitPercent)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${limitPercent}%` }}
+                    />
+                  </div>
+                  <div className="stat-foot">
+                    {totalSeconds >= limitSeconds
+                      ? "Daily goal reached"
+                      : `${formatDuration(limitSeconds - totalSeconds)} remaining`}
+                  </div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon">
+                      <TrendingUp size={19} />
+                    </div>
+                    <span className="stat-neutral">TOP APP</span>
+                  </div>
+                  <div className="stat-value top-app-value">
+                    {topApp ? friendlyName(topApp.app_name) : "—"}
+                  </div>
+                  <div className="stat-label">Most-used application</div>
+                  <div className="stat-foot">
+                    {topApp
+                      ? `${formatDuration(topApp.seconds)} today`
+                      : "Usage will appear as you work"}
+                  </div>
+                </article>
+              </section>
+
+              <section className="content-grid">
+                {renderChart()}
+                {renderGoal()}
+              </section>
+
+              {renderApplications(false)}
+            </>
+          )}
+
+          {activeNav === "Applications" && (
+            <section className="page-section">
+              <section className="welcome-row">
+                <div>
+                  <div className="eyebrow">
+                    <span className="eyebrow-mark">✳</span>
+                    YOUR SOFTWARE
+                  </div>
+                  <h1>
+                    Your <span>applications.</span>
+                  </h1>
+                  <p className="welcome-subtitle">
+                    See which applications take up your time today.
+                  </p>
+                </div>
+              </section>
+
+              <section className="stats-grid">
+                <article className="stat-card featured-stat">
+                  <div className="stat-top">
+                    <div className="stat-icon"><Clock3 size={19} /></div>
+                    <span className="stat-tag">TODAY</span>
+                  </div>
+                  <div className="stat-label">Total screen time</div>
+                  <div className="stat-value">{formatDuration(totalSeconds)}</div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon"><AppWindow size={19} /></div>
+                    <span className="stat-neutral">TRACKED</span>
+                  </div>
+                  <div className="stat-label">Applications used</div>
+                  <div className="stat-value">{applications.length}</div>
+                </article>
+              </section>
+
+              {renderApplications(true)}
             </section>
           )}
 
           {activeNav === "Insights" && (
-            <section className="insights-banner">
-              <div className="insights-mark">✳</div>
-              <div>
-                <strong>Your weekly snapshot</strong>
-                <p>
-                  You've tracked {formatDuration(weeklyTotal)} over the last
-                  seven days, averaging {formatDuration(averageDaily)} per day.
-                </p>
-              </div>
+            <section className="page-section">
+              <section className="welcome-row">
+                <div>
+                  <div className="eyebrow">
+                    <span className="eyebrow-mark">✳</span>
+                    YOUR USAGE PATTERNS
+                  </div>
+                  <h1>
+                    Small habits, <span>big picture.</span>
+                  </h1>
+                  <p className="welcome-subtitle">
+                    A weekly summary based on your recorded screen time.
+                  </p>
+                </div>
+              </section>
+
+              <section className="insights-banner">
+                <div className="insights-mark">✳</div>
+                <div>
+                  <strong>Your weekly snapshot</strong>
+                  <p>
+                    You've tracked {formatDuration(weeklyTotal)} over the last
+                    seven days, averaging {formatDuration(averageDaily)} per day.
+                  </p>
+                </div>
+              </section>
+
+              <section className="stats-grid">
+                <article className="stat-card featured-stat">
+                  <div className="stat-top">
+                    <div className="stat-icon"><Clock3 size={19} /></div>
+                    <span className="stat-tag">7 DAYS</span>
+                  </div>
+                  <div className="stat-label">Weekly screen time</div>
+                  <div className="stat-value">{formatDuration(weeklyTotal)}</div>
+                  <div className="stat-foot">Total recorded this week</div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon"><Activity size={19} /></div>
+                    <span className="stat-neutral">AVERAGE</span>
+                  </div>
+                  <div className="stat-label">Daily average</div>
+                  <div className="stat-value">{formatDuration(averageDaily)}</div>
+                  <div className="stat-foot">Weekly total divided by seven days</div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon"><Target size={19} /></div>
+                    <span className="stat-neutral">TODAY</span>
+                  </div>
+                  <div className="stat-label">Daily goal used</div>
+                  <div className="stat-value">
+                    {Math.round(limitPercent)}<span className="value-unit">%</span>
+                  </div>
+                  <div className="stat-foot">
+                    {formatDuration(Math.max(0, limitSeconds - totalSeconds))} remaining
+                  </div>
+                </article>
+
+                <article className="stat-card">
+                  <div className="stat-top">
+                    <div className="stat-icon"><AppWindow size={19} /></div>
+                    <span className="stat-neutral">TOP APP</span>
+                  </div>
+                  <div className="stat-label">Most-used application today</div>
+                  <div className="stat-value top-app-value">
+                    {topApp ? friendlyName(topApp.app_name) : "—"}
+                  </div>
+                  <div className="stat-foot">
+                    {topApp ? formatDuration(topApp.seconds) : "No usage recorded yet"}
+                  </div>
+                </article>
+              </section>
+
+              {renderChart()}
+              {renderApplications(false)}
             </section>
           )}
 
-          <section className="stats-grid" aria-label="Today's statistics">
-            <article className="stat-card featured-stat">
-              <div className="stat-top">
-                <div className="stat-icon">
-                  <Clock3 size={19} />
-                </div>
-                <span className="stat-tag">TODAY</span>
-              </div>
-              <div className="stat-label">Total screen time</div>
-              <div className="stat-value">
-                {loading && !stats ? "—" : formatDuration(totalSeconds)}
-              </div>
-              <div className="stat-foot">
-                <Activity size={14} />
-                Tracked across your active apps
-              </div>
-            </article>
-
-            <article className="stat-card">
-              <div className="stat-top">
-                <div className="stat-icon">
-                  <AppWindow size={19} />
-                </div>
-                <span className="stat-neutral">MONITORED</span>
-              </div>
-              <div className="stat-label">Active applications</div>
-              <div className="stat-value">
-                {loading && !stats ? "—" : applications.length}
-              </div>
-              <div className="stat-foot">
-                <span className="mini-mark">↗</span>
-                Unique apps recorded today
-              </div>
-            </article>
-
-            <article className="stat-card">
-              <div className="stat-top">
-                <div className="stat-icon">
-                  <Target size={19} />
-                </div>
-                <span className="stat-neutral">DAILY GOAL</span>
-              </div>
-              <div className="stat-value">
-                {Math.round(limitPercent)}
-                <span className="value-unit">%</span>
-              </div>
-              <div className="stat-label">Of your daily limit used</div>
-              <div
-                className="progress-track"
-                role="progressbar"
-                aria-label="Daily screen-time goal"
-                aria-valuenow={Math.round(limitPercent)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <div
-                  className="progress-fill"
-                  style={{ width: `${limitPercent}%` }}
-                />
-              </div>
-              <div className="stat-foot">
-                {totalSeconds >= limitSeconds
-                  ? "Daily goal reached"
-                  : `${formatDuration(limitSeconds - totalSeconds)} remaining`}
-              </div>
-            </article>
-
-            <article className="stat-card">
-              <div className="stat-top">
-                <div className="stat-icon">
-                  <TrendingUp size={19} />
-                </div>
-                <span className="stat-neutral">TOP APP</span>
-              </div>
-              <div className="stat-value top-app-value">
-                {topApp ? friendlyName(topApp.app_name) : "—"}
-              </div>
-              <div className="stat-label">Most-used application</div>
-              <div className="stat-foot">
-                {topApp
-                  ? `${formatDuration(topApp.seconds)} today`
-                  : "Usage will appear as you work"}
-              </div>
-            </article>
-          </section>
-
-          <section className="content-grid">
-            <article className="panel chart-panel">
-              <div className="panel-header">
+          {activeNav === "Settings" && (
+            <section className="page-section">
+              <section className="welcome-row">
                 <div>
-                  <div className="panel-kicker">ACTIVITY OVERVIEW</div>
-                  <h2>Your weekly rhythm</h2>
-                  <p>Daily screen time over the last seven days</p>
-                </div>
-                <div className="chart-legend">
-                  <span />
-                  Screen time
-                </div>
-              </div>
-
-              <div className="chart-summary">
-                <div>
-                  <strong>{formatDuration(weeklyTotal)}</strong>
-                  <span>Total this week</span>
-                </div>
-                <div className="chart-summary-divider" />
-                <div>
-                  <strong className="average-value">
-                    {formatDuration(averageDaily)}
-                  </strong>
-                  <span>Daily average</span>
-                </div>
-              </div>
-
-              <div className="chart-container">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={chartData}
-                    margin={{ top: 12, right: 8, left: -20, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="usageGradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor={chartLine}
-                          stopOpacity={0.16}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor={chartLine}
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                    </defs>
-
-                    <CartesianGrid
-                      stroke={chartGrid}
-                      strokeDasharray="3 5"
-                      vertical={false}
-                    />
-
-                    <XAxis
-                      dataKey="day"
-                      tick={{ fill: chartText, fontSize: 12 }}
-                      axisLine={false}
-                      tickLine={false}
-                      dy={10}
-                    />
-
-                    <YAxis
-                      tick={{ fill: chartText, fontSize: 11 }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(value: number) => `${value}h`}
-                    />
-
-                    <Tooltip
-                      contentStyle={{
-                        background: tooltipBg,
-                        border: `1px solid ${tooltipBorder}`,
-                        borderRadius: 10,
-                        color: chartLine,
-                        fontSize: 12,
-                      }}
-                      labelStyle={{
-                        color: chartText,
-                        marginBottom: 4,
-                      }}
-                      formatter={(_value, _name, item) => [
-                        item.payload.display,
-                        "Screen time",
-                      ]}
-                      labelFormatter={(_label, payload) =>
-                        payload?.[0]?.payload?.date ?? ""
-                      }
-                    />
-
-                    <Area
-                      type="monotone"
-                      dataKey="hours"
-                      stroke={chartLine}
-                      strokeWidth={2}
-                      fill="url(#usageGradient)"
-                      activeDot={{
-                        r: 5,
-                        fill: chartLine,
-                        stroke: tooltipBg,
-                        strokeWidth: 2,
-                      }}
-                      dot={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="chart-note">
-                <span />
-                Data refreshes automatically every 10 seconds
-              </div>
-            </article>
-
-            <article className="panel goal-panel">
-              <div className="panel-header">
-                <div>
-                  <div className="panel-kicker">PERSONAL GOAL</div>
-                  <h2>Daily balance</h2>
-                  <p>Make your screen time count</p>
-                </div>
-                <div className="panel-heading-icon">
-                  <Target size={19} />
-                </div>
-              </div>
-
-              <div className="goal-ring-wrap">
-                <svg
-                  className="goal-ring"
-                  viewBox="0 0 200 200"
-                  role="img"
-                  aria-label={`${Math.round(limitPercent)} percent of daily limit used`}
-                >
-                  <circle
-                    cx="100"
-                    cy="100"
-                    r="78"
-                    className="ring-track"
-                  />
-                  <circle
-                    cx="100"
-                    cy="100"
-                    r="78"
-                    className="ring-progress"
-                    strokeDasharray={`${2 * Math.PI * 78}`}
-                    strokeDashoffset={`${
-                      2 * Math.PI * 78 * (1 - limitPercent / 100)
-                    }`}
-                  />
-                </svg>
-
-                <div className="ring-center">
-                  <div className="ring-icon">
-                    <Clock3 size={18} />
+                  <div className="eyebrow">
+                    <span className="eyebrow-mark">✳</span>
+                    MAKE IT YOURS
                   </div>
-                  <strong>
-                    {Math.round(limitPercent)}
-                    <span>%</span>
-                  </strong>
-                  <span className="ring-caption">OF DAILY GOAL</span>
+                  <h1>
+                    Your <span>settings.</span>
+                  </h1>
+                  <p className="welcome-subtitle">
+                    Customize your dashboard and daily screen-time goal.
+                  </p>
                 </div>
-              </div>
+              </section>
 
-              <div className="goal-details">
-                <div>
-                  <span className="detail-dot" />
-                  <span>Used today</span>
-                  <strong>{formatDuration(totalSeconds)}</strong>
+              <section className="panel settings-page-panel">
+                <div className="panel-header">
+                  <div>
+                    <div className="panel-kicker">DAILY ROUTINE</div>
+                    <h2>Screen-time goal</h2>
+                    <p>Set a daily limit that works for you.</p>
+                  </div>
+                  <div className="panel-heading-icon">
+                    <Target size={19} />
+                  </div>
                 </div>
-                <div>
-                  <span className="detail-dot muted-dot" />
-                  <span>Daily goal</span>
-                  <strong>{formatDuration(limitSeconds)}</strong>
+
+                <div className="settings-option">
+                  <div>
+                    <strong>Daily screen-time limit</strong>
+                    <p>Your dashboard progress updates when you change this value.</p>
+                  </div>
+                  <label className="limit-select">
+                    <span className="sr-only">Daily screen-time limit</span>
+                    <select
+                      value={limitMinutes}
+                      onChange={(event) => changeGoal(Number(event.target.value))}
+                    >
+                      <option value={120}>2 hours</option>
+                      <option value={180}>3 hours</option>
+                      <option value={240}>4 hours</option>
+                      <option value={300}>5 hours</option>
+                      <option value={360}>6 hours</option>
+                      <option value={480}>8 hours</option>
+                    </select>
+                  </label>
                 </div>
-                <div className="goal-remaining">
-                  <span>
-                    {totalSeconds >= limitSeconds
-                      ? "You've reached your goal"
-                      : "Time remaining"}
-                  </span>
-                  <strong>
-                    {formatDuration(Math.max(0, limitSeconds - totalSeconds))}
-                  </strong>
+
+                <div className="settings-option">
+                  <div>
+                    <strong>Today's progress</strong>
+                    <p>
+                      {formatDuration(totalSeconds)} used out of{" "}
+                      {formatDuration(limitSeconds)}.
+                    </p>
+                  </div>
+                  <strong>{Math.round(limitPercent)}%</strong>
                 </div>
-              </div>
+              </section>
 
-              <button
-                className="goal-button"
-                onClick={() => setShowSettings(true)}
-              >
-                Adjust daily goal
-                <ArrowUpRight size={15} />
-              </button>
-            </article>
-          </section>
-
-          <section className="panel apps-panel">
-            <div className="panel-header apps-header">
-              <div>
-                <div className="panel-kicker">APP BREAKDOWN</div>
-                <h2>
-                  {activeNav === "Applications"
-                    ? "All applications"
-                    : "Where your time goes"}
-                </h2>
-                <p>Applications ranked by today's recorded usage</p>
-              </div>
-
-              <button
-                className="view-all"
-                onClick={() => setActiveNav("Applications")}
-              >
-                View all
-                <ArrowUpRight size={14} />
-              </button>
-            </div>
-
-            {applications.length > 0 ? (
-              <div className="apps-list">
-                {(activeNav === "Applications"
-                  ? applications
-                  : applications.slice(0, 5)
-                ).map((app) => {
-                  const Icon = getAppIcon(app.app_name);
-                  const percentage =
-                    totalSeconds > 0
-                      ? (app.seconds / totalSeconds) * 100
-                      : 0;
-
-                  return (
-                    <div className="app-row" key={app.app_name}>
-                      <div className="app-icon">
-                        <Icon size={18} />
-                      </div>
-                      <div className="app-info">
-                        <div className="app-name">
-                          {friendlyName(app.app_name)}
-                        </div>
-                        <div className="app-bar-track">
-                          <div
-                            className="app-bar-fill"
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className="app-percentage">
-                        {Math.round(percentage)}%
-                      </div>
-                      <div className="app-duration">
-                        {formatDuration(app.seconds)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="empty-state">
-                <div className="empty-icon">
-                  <Coffee size={24} />
+              <section className="panel settings-page-panel">
+                <div className="panel-header">
+                  <div>
+                    <div className="panel-kicker">APPEARANCE</div>
+                    <h2>Make yourself comfortable</h2>
+                    <p>Choose the look you prefer for your dashboard.</p>
+                  </div>
+                  <div className="panel-heading-icon">
+                    {light ? <Sun size={19} /> : <Moon size={19} />}
+                  </div>
                 </div>
-                <strong>
-                  {loading ? "Loading your activity..." : "Your activity starts here"}
-                </strong>
-                <p>
-                  {error
-                    ? "Start the Python backend, then refresh this page."
-                    : "Use your PC while the tracker is running. Your application usage will appear here."}
-                </p>
-                {!loading && (
+
+                <div className="settings-option">
+                  <div>
+                    <strong>{light ? "Light mode" : "Dark mode"}</strong>
+                    <p>
+                      {light
+                        ? "Cream background with crisp black text."
+                        : "A darker background for a quieter look."}
+                    </p>
+                  </div>
                   <button
-                    className="empty-refresh"
-                    onClick={() => void loadData(true)}
+                    type="button"
+                    className="settings-button"
+                    onClick={toggleTheme}
                   >
-                    <RefreshCw size={14} />
-                    Refresh activity
+                    {light ? <Moon size={16} /> : <Sun size={16} />}
+                    Switch to {light ? "dark" : "light"}
                   </button>
-                )}
-              </div>
-            )}
+                </div>
+              </section>
 
-            {applications.length > 0 && (
-              <div className="apps-footer">
-                <span>
-                  <span className="footer-dot" />
-                  Tracking {applications.length} application
-                  {applications.length === 1 ? "" : "s"}
-                </span>
-                <span>
-                  Sorted by usage
-                  <ArrowDownRight size={13} />
-                </span>
-              </div>
-            )}
-          </section>
+              <section className="panel settings-page-panel">
+                <div className="panel-header">
+                  <div>
+                    <div className="panel-kicker">TRACKER STATUS</div>
+                    <h2>Your local activity</h2>
+                    <p>Data is requested from the Python backend on your PC.</p>
+                  </div>
+                  <div className="panel-heading-icon">
+                    <ShieldCheck size={19} />
+                  </div>
+                </div>
+
+                <div className="settings-option">
+                  <div>
+                    <strong>Backend connection</strong>
+                    <p>
+                      {error
+                        ? "The dashboard cannot currently reach the backend."
+                        : lastUpdated
+                          ? `Last successful update: ${lastUpdated.toLocaleTimeString()}`
+                          : "Waiting for the first successful update."}
+                    </p>
+                  </div>
+                  <button
+                    className="settings-button"
+                    onClick={() => void loadData(true)}
+                    disabled={refreshing}
+                  >
+                    <RefreshCw size={16} />
+                    {refreshing ? "Refreshing..." : "Test connection"}
+                  </button>
+                </div>
+              </section>
+            </section>
+          )}
 
           <footer className="page-footer">
             <div className="footer-brand">
