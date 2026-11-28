@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Screen Time Widget</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .card {
+      width: 248px;
+      height: 88px;
+      background: rgba(18, 22, 31, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #f3f4f6;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      -webkit-app-region: drag;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #9ca3af;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6b7280;
+    }
+    .dot.ok { background: #22c55e; }
+    .dot.err { background: #f59e0b; }
+    .close-btn {
+      -webkit-app-region: no-drag;
+      background: transparent;
+      border: none;
+      color: #9ca3af;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .close-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+    .bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .time {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .open-btn {
+      -webkit-app-region: no-drag;
+      background: #3b82f6;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .open-btn:hover { background: #2563eb; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div class="status">
+        <span id="dot" class="dot"></span>
+        <span>Today's Screen Time</span>
+      </div>
+      <button id="hideBtn" class="close-btn" title="Hide widget">&times;</button>
+    </div>
+    <div class="bottom">
+      <div id="time" class="time">--</div>
+      <button id="openBtn" class="open-btn">Dashboard</button>
+    </div>
+  </div>
+
+  <script>
+    function formatDuration(totalSeconds) {
+      const secs = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+
+    async function refresh() {
+      const dot = document.getElementById('dot');
+      const timeEl = document.getElementById('time');
+      try {
+        const res = await fetch('http://127.0.0.1:8000/stats', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const total = data.total_seconds ?? (Array.isArray(data.apps)
+          ? data.apps.reduce((sum, a) => sum + (a.seconds || 0), 0)
+          : 0);
+        timeEl.textContent = formatDuration(total);
+        dot.className = 'dot ok';
+      } catch {
+        dot.className = 'dot err';
+        if (timeEl.textContent === '--') timeEl.textContent = 'Offline';
+      }
+    }
+
+    document.getElementById('openBtn').addEventListener('click', () => {
+      window.screenTimeDesktop?.openDashboard();
+    });
+    document.getElementById('hideBtn').addEventListener('click', () => {
+      window.screenTimeDesktop?.hideWidget();
+    });
+
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</body>
+</html>

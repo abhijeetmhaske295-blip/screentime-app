@@ -9,14 +9,20 @@ from .database import (
 
 app = FastAPI(title="ScreenTime API", version="1.0.0")
 
-# Local development only. Restrict origins before exposing this API elsewhere.
+# Allow both local dashboard addresses.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "null",
+        "file://",
+    ],
     allow_credentials=False,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
 
 @app.get("/health")
 def health():
@@ -44,7 +50,6 @@ def daily_stats(days: int = Query(default=7, ge=1, le=90)):
 
 @app.get("/limits")
 def get_limits():
-    # Placeholder until persistent user-configurable limits are implemented.
     return {
         "daily_limit_minutes": 240,
         "configured": False,
