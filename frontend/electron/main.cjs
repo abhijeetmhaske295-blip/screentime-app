@@ -6,6 +6,41 @@ let widgetWindow = null;
 let tray = null;
 let quitting = false;
 
+const { spawn } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+
+let backendProc = null;
+
+function isBackendHealthy() {
+  return new Promise((resolve) => {
+    const req = http.get('http://127.0.0.1:8000/health', (res) => {
+      res.resume();
+      resolve(res.statusCode === 200);
+    });
+    req.on('error', () => resolve(false));
+    req.setTimeout(1000, () => { req.destroy(); resolve(false); });
+  });
+}
+
+async function ensureBackendRunning() {
+  if (!app.isPackaged) return;
+  if (await isBackendHealthy()) return;
+
+  const exeName = process.platform === 'win32' ? 'screentime-backend.exe' : 'screentime-backend';
+  const backendBin = path.join(process.resourcesPath, 'backend', exeName);
+  if (!fs.existsSync(backendBin)) return;
+
+  backendProc = spawn(backendBin, [], {
+    windowsHide: true,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      SCREENTIME_DB_PATH: path.join(app.getPath('userData'), 'screentime.db')
+    }
+  });
+}
+
 const isDev = !app.isPackaged;
 const iconPath = path.join(__dirname, 'icon.png');
 
@@ -140,7 +175,8 @@ ipcMain.on('hide-widget', () => {
   }
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await ensureBackendRunning();
   app.setAppUserModelId('local.screentimetracker');
   createTray();
   createWidgetWindow();
@@ -152,5 +188,6 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  if (backendProc && !backendProc.killed) backendProc.kill();
   quitting = true;
 });

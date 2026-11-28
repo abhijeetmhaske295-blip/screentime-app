@@ -1,0 +1,68 @@
+name: Build & Release (Windows + macOS)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          - os: macos-latest
+            platform: mac
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Bundle Python backend
+        shell: bash
+        run: |
+          mkdir -p backend-dist
+          printf "from backend.main import main\nif __name__ == '__main__':\n    main()\n" > _pyi_entry.py
+          NOCONSOLE_FLAG=""
+          if [ "${{ matrix.platform }}" = "win" ]; then
+            NOCONSOLE_FLAG="--noconsole"
+          fi
+          pyinstaller --onefile $NOCONSOLE_FLAG --paths . --name screentime-backend --distpath backend-dist _pyi_entry.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build Electron installer
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx electron-builder --publish never
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            frontend/release/*.exe
+            frontend/release/*.dmg
+            frontend/release/*.zip

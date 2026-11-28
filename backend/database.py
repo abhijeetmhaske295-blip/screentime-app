@@ -1,8 +1,9 @@
+import os
 import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
 
-DB_PATH = Path(__file__).resolve().parent / "screentime.db"
+DB_PATH = Path(os.environ.get("SCREENTIME_DB_PATH") or (Path(__file__).resolve().parent / "screentime.db"))
 
 
 @contextmanager

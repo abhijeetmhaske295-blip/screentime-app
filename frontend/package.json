@@ -46,9 +46,26 @@
                                 "electron/**/*",
                                 "package.json"
                             ],
+                  "extraResources":  [
+                                         {
+                                             "from":  "../backend-dist",
+                                             "to":  "backend",
+                                             "filter":  [
+                                                            "**/*"
+                                                        ]
+                                         }
+                                     ],
                   "win":  {
                               "target":  "nsis",
                               "icon":  "electron/icon.png"
+                          },
+                  "mac":  {
+                              "target":  [
+                                             "dmg",
+                                             "zip"
+                                         ],
+                              "icon":  "electron/icon.png",
+                              "category":  "public.app-category.productivity"
                           }
               }
 }

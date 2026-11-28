@@ -1,6 +1,7 @@
 import threading
 import uvicorn
 
+from .api import app as fastapi_app
 from .database import initialize_database
 from .tracker import tracking_loop
 
@@ -23,7 +24,7 @@ def main():
 
     try:
         uvicorn.run(
-            "backend.api:app",
+            fastapi_app,
             host="127.0.0.1",
             port=8000,
             reload=False,
