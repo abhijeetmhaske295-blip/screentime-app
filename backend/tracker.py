@@ -17,6 +17,22 @@ from .database import add_usage
 POLL_INTERVAL = 2
 IDLE_THRESHOLD_SECONDS = 60
 
+MEDIA_OR_BROWSER_APPS = {
+    "brave.exe",
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "opera.exe",
+    "vivaldi.exe",
+    "vlc.exe",
+    "mpv.exe",
+    "wmplayer.exe",
+    "mpc-hc64.exe",
+    "potplayermini64.exe",
+    "netflix.exe",
+    "primevideo.exe",
+}
+
 
 class LASTINPUTINFO(ctypes.Structure):
     _fields_ = [
@@ -52,6 +68,56 @@ def get_idle_seconds() -> float:
     return 0.0
 
 
+def _is_windows_audio_playing() -> bool:
+    try:
+        from ctypes import POINTER, cast
+        from comtypes import CLSCTX_ALL
+        from pycaw.pycaw import AudioUtilities, IAudioMeterInformation
+
+        device = AudioUtilities.GetSpeakers()
+        raw_dev = getattr(device, "_dev", device)
+        interface = raw_dev.Activate(IAudioMeterInformation._iid_, CLSCTX_ALL, None)
+        meter = cast(interface, POINTER(IAudioMeterInformation))
+        return meter.GetPeakValue() > 0.001
+    except Exception:
+        return False
+
+
+def _is_windows_fullscreen_media(app_name: str | None) -> bool:
+    if not app_name or app_name.lower() not in MEDIA_OR_BROWSER_APPS:
+        return False
+    try:
+        hwnd = win32gui.GetForegroundWindow()
+        if not hwnd:
+            return False
+        left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+        screen_w = ctypes.windll.user32.GetSystemMetrics(0)
+        screen_h = ctypes.windll.user32.GetSystemMetrics(1)
+        return (right - left) >= screen_w and (bottom - top) >= screen_h
+    except Exception:
+        return False
+
+
+def is_watching_media(app_name: str | None) -> bool:
+    if sys.platform == "win32":
+        if app_name and app_name.lower() == "lockapp.exe":
+            return False
+        return _is_windows_audio_playing() or _is_windows_fullscreen_media(app_name)
+
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.check_output(
+                ["pmset", "-g", "assertions"],
+                text=True,
+                timeout=2,
+            )
+            return bool(re.search(r"PreventUserIdleDisplaySleep\s+1", out))
+        except (subprocess.SubprocessError, OSError):
+            return False
+
+    return False
+
+
 def get_active_app() -> str | None:
     if sys.platform == "win32":
         try:
@@ -67,7 +133,7 @@ def get_active_app() -> str | None:
             name = process.name().strip()
 
             # Avoid counting the tracker itself as user activity.
-            if name.lower() in {"python.exe", "pythonw.exe"}:
+            if name.lower() in {"python.exe", "pythonw.exe", "lockapp.exe"}:
                 return None
 
             return name or None
@@ -95,21 +161,28 @@ def get_active_app() -> str | None:
 
 
 def tracking_loop(stop_event: Event):
+    if sys.platform == "win32":
+        try:
+            import comtypes
+            comtypes.CoInitialize()
+        except Exception:
+            pass
+
     while not stop_event.is_set():
         started = time.monotonic()
 
         try:
             idle_seconds = get_idle_seconds()
+            app_name = get_active_app()
 
-            if idle_seconds < IDLE_THRESHOLD_SECONDS:
-                app_name = get_active_app()
-
-                if app_name:
-                    seconds = max(
-                        1, round(time.monotonic() - started + POLL_INTERVAL)
-                    )
-                    usage_date = datetime.now().astimezone().date().isoformat()
-                    add_usage(app_name, seconds, usage_date)
+            if app_name and (
+                idle_seconds < IDLE_THRESHOLD_SECONDS or is_watching_media(app_name)
+            ):
+                seconds = max(
+                    1, round(time.monotonic() - started + POLL_INTERVAL)
+                )
+                usage_date = datetime.now().astimezone().date().isoformat()
+                add_usage(app_name, seconds, usage_date)
 
         except Exception as exc:
             print(f"Tracking error: {exc}")

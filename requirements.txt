@@ -2,3 +2,4 @@ fastapi
 uvicorn[standard]
 pywin32; sys_platform == "win32"
 psutil
+pycaw; sys_platform == "win32"
