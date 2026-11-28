@@ -117,6 +117,13 @@ ipcMain.handle('set-auto-launch', (_event, enabled) => {
   return app.getLoginItemSettings().openAtLogin;
 });
 
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => createWindow());
+}
+
 app.whenReady().then(async () => {
   await ensureBackendRunning();
   app.setAppUserModelId('local.screentimetracker');
