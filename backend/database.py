@@ -1,0 +1,76 @@
+import sqlite3
+from pathlib import Path
+from contextlib import contextmanager
+
+DB_PATH = Path(__file__).resolve().parent / "screentime.db"
+
+
+@contextmanager
+def get_connection():
+    connection = sqlite3.connect(DB_PATH, timeout=10)
+    connection.row_factory = sqlite3.Row
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def initialize_database():
+    with get_connection() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS app_usage (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                app_name TEXT NOT NULL,
+                usage_date TEXT NOT NULL,
+                seconds INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(app_name, usage_date)
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_usage_date
+            ON app_usage(usage_date)
+        """)
+
+
+def add_usage(app_name: str, seconds: int, usage_date: str):
+    if seconds <= 0:
+        return
+
+    with get_connection() as conn:
+        conn.execute("""
+            INSERT INTO app_usage (app_name, usage_date, seconds)
+            VALUES (?, ?, ?)
+            ON CONFLICT(app_name, usage_date)
+            DO UPDATE SET seconds = seconds + excluded.seconds
+        """, (app_name, usage_date, seconds))
+
+
+def get_usage_for_date(usage_date: str):
+    with get_connection() as conn:
+        rows = conn.execute("""
+            SELECT app_name, seconds
+            FROM app_usage
+            WHERE usage_date = ?
+            ORDER BY seconds DESC
+        """, (usage_date,)).fetchall()
+
+        return [dict(row) for row in rows]
+
+
+def get_daily_totals(days: int = 7):
+    days = max(1, min(days, 90))
+
+    with get_connection() as conn:
+        rows = conn.execute("""
+            SELECT usage_date, SUM(seconds) AS total_seconds
+            FROM app_usage
+            WHERE usage_date >= date('now', ?)
+            GROUP BY usage_date
+            ORDER BY usage_date
+        """, (f"-{days - 1} days",)).fetchall()
+
+        return [dict(row) for row in rows]
