@@ -1271,3 +1271,12 @@ Traceback (most recent call last):
     return self.__com_Release()  # type: ignore
 OSError: exception: access violation writing 0x0000000000000008
 Tracker exited with code -1073741819 at 30-11-2026 19:32:33.37 
+ 
+===== Tracker launch: 30-11-2026 22:44:33.50 ===== 
+INFO:     Started server process [8448]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Tracker exited with code -1073741819 at 30-11-2026 22:46:55.31 
+ 
+===== Tracker launch: 30-11-2026 22:49:03.97 ===== 

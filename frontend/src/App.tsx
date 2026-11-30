@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Clock3,
   Code2,
-  Coffee,
   Gamepad2,
   Globe,
   LayoutDashboard,
@@ -166,7 +165,7 @@ function App() {
     try {
       const [statsResponse, dailyResponse] = await Promise.all([
         fetch(`${API}/stats`),
-        fetch(`${API}/stats/daily?days=7`),
+        fetch(`${API}/stats/daily?days=30`),
       ]);
 
       if (!statsResponse.ok || !dailyResponse.ok) {
@@ -268,6 +267,26 @@ function App() {
     };
   });
   const focusPercent = categoryTotals.find((c) => c.category === "Focus")?.percent ?? 0;
+
+  const dailyMap = new Map(daily.map((d) => [d.usage_date, d.total_seconds]));
+  const heatmapDays = Array.from({ length: 30 }, (_, idx) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (29 - idx));
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const secs = dailyMap.get(iso) ?? 0;
+    const ratio = limitSeconds > 0 ? secs / limitSeconds : 0;
+    return { date: iso, seconds: secs, level: secs === 0 ? 0 : ratio <= 0.4 ? 1 : ratio <= 0.8 ? 2 : ratio <= 1 ? 3 : 4 };
+  });
+
+  let goalStreak = 0;
+  for (let i = heatmapDays.length - 1; i >= 0; i--) {
+    const day = heatmapDays[i];
+    if (day.seconds > 0 && day.seconds <= limitSeconds) {
+      goalStreak++;
+    } else if (i < heatmapDays.length - 1) {
+      break;
+    }
+  }
   const limitPercent =
     limitSeconds > 0
       ? Math.min((totalSeconds / limitSeconds) * 100, 100)
@@ -514,8 +533,13 @@ function App() {
         </div>
       ) : (
         <div className="empty-state">
-          <div className="empty-icon">
-            <Coffee size={24} />
+          <div className="empty-icon coffee-steam-wrap">
+            <svg className="coffee-steam-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="steam-wisp w1" d="M8 2c0 1.5 1.5 2 1.5 3.5" />
+              <path className="steam-wisp w2" d="M12 1.5c0 1.5 1.5 2 1.5 3.5" />
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+            </svg>
           </div>
           <strong>
             {loading ? "Loading your activity..." : "Your activity starts here"}
@@ -596,8 +620,12 @@ function App() {
         </svg>
 
         <div className="ring-center">
-          <div className="ring-icon">
-            <Clock3 size={18} />
+          <div className={`ring-icon ${error ? "" : "is-live"}`}>
+            <svg className="goal-clock-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <line className="goal-hand" x1="12" y1="12" x2="12" y2="7" />
+              <line x1="12" y1="12" x2="15" y2="14" />
+            </svg>
           </div>
           <strong>
             {Math.round(limitPercent)}
@@ -640,8 +668,12 @@ function App() {
     <div className="app-shell" data-theme={theme}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">
-            <Activity size={21} />
+          <div className="brand-icon" title="Screen Time">
+            <svg className="brand-clock" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <line className="clock-hour" x1="12" y1="12" x2="12" y2="8" />
+              <line className="clock-min" x1="12" y1="12" x2="15.5" y2="12" />
+            </svg>
           </div>
           <div>
             <div className="brand-name">
@@ -655,7 +687,7 @@ function App() {
 
         <nav className="navigation" aria-label="Main navigation">
           <button
-            className={`nav-item ${activeNav === "Overview" ? "active" : ""}`}
+            className={`nav-item nav-overview ${activeNav === "Overview" ? "active" : ""}`}
             onClick={() => navigate("Overview")}
             aria-current={activeNav === "Overview" ? "page" : undefined}
           >
@@ -664,7 +696,7 @@ function App() {
           </button>
 
           <button
-            className={`nav-item ${activeNav === "Applications" ? "active" : ""}`}
+            className={`nav-item nav-apps ${activeNav === "Applications" ? "active" : ""}`}
             onClick={() => navigate("Applications")}
             aria-current={activeNav === "Applications" ? "page" : undefined}
           >
@@ -673,7 +705,7 @@ function App() {
           </button>
 
           <button
-            className={`nav-item ${activeNav === "Insights" ? "active" : ""}`}
+            className={`nav-item nav-insights ${activeNav === "Insights" ? "active" : ""}`}
             onClick={() => navigate("Insights")}
             aria-current={activeNav === "Insights" ? "page" : undefined}
           >
@@ -685,7 +717,7 @@ function App() {
         <div className="side-label tools-label">PREFERENCES</div>
 
         <button
-          className={`nav-item ${activeNav === "Settings" ? "active" : ""}`}
+          className={`nav-item nav-settings ${activeNav === "Settings" ? "active" : ""}`}
           onClick={() => navigate("Settings")}
           aria-current={activeNav === "Settings" ? "page" : undefined}
         >
@@ -748,10 +780,15 @@ function App() {
             </button>
 
             <button
-              className="settings-button"
+              className="settings-button fader-btn"
               onClick={() => navigate("Settings")}
             >
-              <Settings2 size={16} />
+              <svg className="fader-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="8" x2="20" y2="8" />
+                <circle className="fader-knob-1" cx="9" cy="8" r="2.5" fill="currentColor" />
+                <line x1="4" y1="16" x2="20" y2="16" />
+                <circle className="fader-knob-2" cx="15" cy="16" r="2.5" fill="currentColor" />
+              </svg>
               Settings
             </button>
           </div>
@@ -985,6 +1022,26 @@ function App() {
                     {topApp ? formatDuration(topApp.seconds) : "No usage recorded yet"}
                   </div>
                 </article>
+              </section>
+
+              <section className="panel">
+                <div className="panel-header">
+                  <div>
+                    <div className="panel-kicker">30-DAY CONSISTENCY</div>
+                    <h2>{goalStreak} day goal streak</h2>
+                    <p>Days under your {formatDuration(limitSeconds)} daily limit over the last 30 days.</p>
+                  </div>
+                </div>
+                <div className="heatmap-grid" role="list" aria-label="30 day screen time heatmap">
+                  {heatmapDays.map((d) => (
+                    <div
+                      key={d.date}
+                      role="listitem"
+                      className={`heatmap-cell lvl-${d.level}`}
+                      title={`${d.date} · ${formatDuration(d.seconds)}`}
+                    />
+                  ))}
+                </div>
               </section>
 
               <section className="panel">

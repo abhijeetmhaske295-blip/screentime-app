@@ -8,6 +8,32 @@ let mainWindow = null;
 let tray = null;
 let quitting = false;
 let backendProc = null;
+let trayTimer = null;
+
+function formatTrayDuration(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function updateTrayTooltip() {
+  if (!tray) return;
+  const req = http.get('http://127.0.0.1:8000/stats', (res) => {
+    let body = '';
+    res.on('data', (chunk) => { body += chunk; });
+    res.on('end', () => {
+      try {
+        const data = JSON.parse(body);
+        tray?.setToolTip(`Screen Time Tracker · ${formatTrayDuration(data.total_seconds)} today`);
+      } catch {
+        tray?.setToolTip('Screen Time Tracker');
+      }
+    });
+  });
+  req.on('error', () => tray?.setToolTip('Screen Time Tracker · Offline'));
+  req.setTimeout(1500, () => req.destroy());
+}
 
 const isDev = !app.isPackaged;
 const iconPath = path.join(__dirname, 'app-icon.png');
@@ -102,6 +128,8 @@ function createTray() {
   ]));
 
   tray.on('click', createWindow);
+  updateTrayTooltip();
+  trayTimer = setInterval(updateTrayTooltip, 60000);
 }
 
 ipcMain.handle('get-auto-launch', () => app.getLoginItemSettings().openAtLogin);
@@ -130,6 +158,7 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', (e) => { if (!quitting) e.preventDefault(); });
 
 app.on('before-quit', () => {
+  if (trayTimer) clearInterval(trayTimer);
   quitting = true;
   if (backendProc && !backendProc.killed) backendProc.kill();
 });
