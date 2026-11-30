@@ -669,25 +669,6 @@ function App() {
 
         <div className="sidebar-spacer" />
 
-        <button
-          type="button"
-          className="theme-toggle"
-          onClick={toggleTheme}
-          aria-label={`Switch to ${light ? "dark" : "light"} mode`}
-          aria-pressed={!light}
-        >
-          <span className="theme-toggle-icon" aria-hidden="true">
-            {light ? <Sun size={18} /> : <Moon size={18} />}
-          </span>
-          <span className="theme-toggle-copy">
-            <strong>{light ? "Light mode" : "Dark mode"}</strong>
-            <small>{light ? "A little sunshine" : "A quieter mood"}</small>
-          </span>
-          <span className={`theme-toggle-track ${light ? "" : "is-dark"}`}>
-            <span className="theme-toggle-thumb" />
-          </span>
-        </button>
-
         <div className="privacy-card">
           <div className="privacy-icon">
             <ShieldCheck size={18} />
@@ -712,17 +693,30 @@ function App() {
 
       <main className="main-content">
         <header className="topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <span className="crumb-slash">/</span>
-            <strong>{activeNav}</strong>
-          </div>
+          <div className="breadcrumb"><strong>{activeNav}</strong></div>
 
           <div className="topbar-actions">
             <div className="live-indicator">
               <span />
               TRACKER ACTIVE
             </div>
+
+            <button
+              type="button"
+              className={`bulb-toggle ${light ? "is-light" : "is-dark"}`}
+              onClick={toggleTheme}
+              aria-label={`Switch to ${light ? "dark" : "light"} mode`}
+              title={light ? "Switch to dark mode" : "Switch to light mode"}
+            >
+              <span className="bulb-cord" aria-hidden="true" />
+              <span className="bulb-svg-wrap" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 18h6" />
+                  <path d="M10 22h4" />
+                  <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" fill={light ? "none" : "rgba(253, 224, 71, 0.35)"} />
+                </svg>
+              </span>
+            </button>
 
             <button
               className={`icon-button ${refreshing ? "spinning" : ""}`}
@@ -783,88 +777,49 @@ function App() {
                   </div>
                 </div>
               </section>
+              <section className="kpi-strip" aria-label="Today's statistics">
+                <button type="button" className="kpi-item" onClick={() => navigate("Insights")}>
+                  <div className="kpi-head">
+                    <span>TODAY</span>
+                    <Clock3 size={15} />
+                  </div>
+                  <div className="kpi-val">{loading && !stats ? "—" : formatDuration(totalSeconds)}</div>
+                  <div className="kpi-sub">Total screen time · View insights</div>
+                </button>
 
-              <section className="stats-grid" aria-label="Today's statistics">
-                <article className="stat-card featured-stat">
-                  <div className="stat-top">
-                    <div className="stat-icon">
-                      <Clock3 size={19} />
-                    </div>
-                    <span className="stat-tag">TODAY</span>
+                <button type="button" className="kpi-item" onClick={() => navigate("Applications")}>
+                  <div className="kpi-head">
+                    <span>MONITORED</span>
+                    <AppWindow size={15} />
                   </div>
-                  <div className="stat-label">Total screen time</div>
-                  <div className="stat-value">
-                    {loading && !stats ? "—" : formatDuration(totalSeconds)}
-                  </div>
-                  <div className="stat-foot">
-                    <Activity size={14} />
-                    Tracked across your active apps
-                  </div>
-                </article>
+                  <div className="kpi-val">{loading && !stats ? "—" : applications.length}</div>
+                  <div className="kpi-sub">Active applications today</div>
+                </button>
 
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon">
-                      <AppWindow size={19} />
-                    </div>
-                    <span className="stat-neutral">MONITORED</span>
+                <button type="button" className="kpi-item" onClick={() => navigate("Settings")}>
+                  <div className="kpi-head">
+                    <span>DAILY GOAL</span>
+                    <Target size={15} />
                   </div>
-                  <div className="stat-label">Active applications</div>
-                  <div className="stat-value">
-                    {loading && !stats ? "—" : applications.length}
+                  <div className="kpi-val">{Math.round(limitPercent)}%</div>
+                  <div className="kpi-bar">
+                    <div className="kpi-bar-fill" style={{ width: `${Math.min(100, limitPercent)}%` }} />
                   </div>
-                  <div className="stat-foot">Unique apps recorded today</div>
-                </article>
-
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon">
-                      <Target size={19} />
-                    </div>
-                    <span className="stat-neutral">DAILY GOAL</span>
-                  </div>
-                  <div className="stat-value">
-                    {Math.round(limitPercent)}
-                    <span className="value-unit">%</span>
-                  </div>
-                  <div className="stat-label">Of your daily limit used</div>
-                  <div
-                    className="progress-track"
-                    role="progressbar"
-                    aria-label="Daily screen-time goal"
-                    aria-valuenow={Math.round(limitPercent)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div
-                      className="progress-fill"
-                      style={{ width: `${limitPercent}%` }}
-                    />
-                  </div>
-                  <div className="stat-foot">
+                  <div className="kpi-sub">
                     {totalSeconds >= limitSeconds
-                      ? "Daily goal reached"
-                      : `${formatDuration(limitSeconds - totalSeconds)} remaining`}
+                      ? "Goal reached"
+                      : `${formatDuration(limitSeconds - totalSeconds)} left of ${formatDuration(limitSeconds)}`}
                   </div>
-                </article>
+                </button>
 
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon">
-                      <TrendingUp size={19} />
-                    </div>
-                    <span className="stat-neutral">TOP APP</span>
+                <button type="button" className="kpi-item" onClick={() => navigate("Applications")}>
+                  <div className="kpi-head">
+                    <span>TOP APP</span>
+                    <TrendingUp size={15} />
                   </div>
-                  <div className="stat-value top-app-value">
-                    {topApp ? friendlyName(topApp.app_name) : "—"}
-                  </div>
-                  <div className="stat-label">Most-used application</div>
-                  <div className="stat-foot">
-                    {topApp
-                      ? `${formatDuration(topApp.seconds)} today`
-                      : "Usage will appear as you work"}
-                  </div>
-                </article>
+                  <div className="kpi-val">{topApp ? friendlyName(topApp.app_name) : "—"}</div>
+                  <div className="kpi-sub">{topApp ? formatDuration(topApp.seconds) : "No usage yet"}</div>
+                </button>
               </section>
 
               <section className="content-grid">
@@ -1077,20 +1032,53 @@ function App() {
                     <strong>Daily screen-time limit</strong>
                     <p>Your dashboard progress updates when you change this value.</p>
                   </div>
-                  <label className="limit-select">
-                    <span className="sr-only">Daily screen-time limit</span>
-                    <select
-                      value={limitMinutes}
-                      onChange={(event) => changeGoal(Number(event.target.value))}
+                                    <div className="goal-stepper">
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label="Decrease daily limit by 15 minutes"
+                      onClick={() => changeGoal(Math.max(15, limitMinutes - 15))}
                     >
-                      <option value={120}>2 hours</option>
-                      <option value={180}>3 hours</option>
-                      <option value={240}>4 hours</option>
-                      <option value={300}>5 hours</option>
-                      <option value={360}>6 hours</option>
-                      <option value={480}>8 hours</option>
-                    </select>
-                  </label>
+                      −
+                    </button>
+                    <div className="goal-input-group">
+                      <input
+                        type="number"
+                        min={0}
+                        max={24}
+                        aria-label="Daily goal hours"
+                        value={Math.floor(limitMinutes / 60)}
+                        onChange={(e) => {
+                          const h = Math.max(0, Math.min(24, Number(e.target.value) || 0));
+                          const m = limitMinutes % 60;
+                          changeGoal(Math.max(15, h * 60 + m));
+                        }}
+                      />
+                      <span>h</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={59}
+                        step={5}
+                        aria-label="Daily goal minutes"
+                        value={limitMinutes % 60}
+                        onChange={(e) => {
+                          const h = Math.floor(limitMinutes / 60);
+                          const m = Math.max(0, Math.min(59, Number(e.target.value) || 0));
+                          changeGoal(Math.max(15, h * 60 + m));
+                        }}
+                      />
+                      <span>m</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label="Increase daily limit by 15 minutes"
+                      onClick={() => changeGoal(Math.min(1440, limitMinutes + 15))}
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
 
                 <div className="settings-option">
