@@ -1847,3 +1847,35 @@ button.goal-button:hover {
 .bulb-toggle:active .bulb-svg-wrap {
   transform: translateY(6px) scale(0.95);
 }
+/* MONOCHROME OFF-WHITE THEME */
+.app-shell[data-theme="dark"]{--te-bg:#000000;--te-surface:#0b0b0d;--te-surface-2:#141417;--te-border:rgba(255,255,255,0.1);--te-text:#eae8e3;--te-muted:#8a8a93;--te-accent:#eae8e3;}
+.app-shell[data-theme="light"]{--te-bg:#f4f2ec;--te-surface:#faf8f4;--te-surface-2:#ece9e0;--te-border:rgba(0,0,0,0.09);--te-text:#141416;--te-muted:#6b6a65;--te-accent:#141416;}
+.app-shell{background:var(--te-bg)!important;color:var(--te-text)!important;font-variant-numeric:tabular-nums;}
+.sidebar{width:216px!important;background:var(--te-surface)!important;border-right:1px solid var(--te-border)!important;}
+.topbar{background:var(--te-bg)!important;border-bottom:1px solid var(--te-border)!important;}
+.brand-icon{border-radius:12px!important;background:var(--te-text)!important;color:var(--te-bg)!important;}
+.nav-item{border-radius:12px!important;border:1px solid transparent!important;color:var(--te-muted)!important;}
+.nav-item:hover{background:var(--te-surface-2)!important;color:var(--te-text)!important;}
+.nav-item.active{background:var(--te-surface-2)!important;border-color:var(--te-border)!important;color:var(--te-text)!important;font-weight:600!important;}
+.local-badge{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--te-border);background:var(--te-surface-2);font-size:11px;color:var(--te-muted);}
+.local-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+.util-title{font-size:28px!important;font-weight:700!important;letter-spacing:-0.03em!important;color:var(--te-text)!important;margin:0 0 4px 0!important;}
+.kpi-strip{border-radius:16px!important;border:1px solid var(--te-border)!important;background:var(--te-surface)!important;}
+.kpi-item{border-right:1px solid var(--te-border)!important;color:var(--te-text)!important;}
+.kpi-item:hover{background:var(--te-surface-2)!important;}
+.kpi-bar{border-radius:999px!important;height:4px!important;background:var(--te-surface-2)!important;}
+.kpi-bar-fill,.app-bar-fill,.progress-fill{border-radius:999px!important;background:var(--te-accent)!important;}
+.panel,.stat-card,.insights-banner,.error-banner{background:var(--te-surface)!important;border:1px solid var(--te-border)!important;border-radius:16px!important;box-shadow:none!important;color:var(--te-text)!important;}
+.panel-heading-icon,.stat-icon,.insights-mark{border-radius:10px!important;border:1px solid var(--te-border)!important;background:var(--te-surface-2)!important;color:var(--te-text)!important;}
+button.view-all,button.goal-button,button.auto-launch-btn,.step-btn,.topbar .icon-button,.topbar .settings-button{border-radius:10px!important;border:1px solid var(--te-border)!important;background:var(--te-surface-2)!important;color:var(--te-text)!important;}
+button.auto-launch-btn.is-on{background:var(--te-text)!important;border-color:var(--te-text)!important;color:var(--te-bg)!important;}
+.goal-input-group,.settings-option,.category-stat,.app-category-row{border-radius:12px!important;border:1px solid var(--te-border)!important;background:var(--te-surface-2)!important;}
+/* Fix empty-state white button, Settings spacing, and soft edges */
+.panel,.stat-card,.insights-banner,.error-banner,.privacy-card,.kpi-strip{border-radius:20px!important;}
+.settings-option,.category-stat,.app-category-row,.nav-item{border-radius:14px!important;}
+button.view-all,button.goal-button,button.auto-launch-btn,.step-btn,.goal-input-group,.topbar .icon-button,.topbar .settings-button,.panel button,.empty-state button{border-radius:12px!important;background:var(--te-surface-2)!important;color:var(--te-text)!important;border:1px solid var(--te-border)!important;}
+.panel button:hover,.empty-state button:hover{border-color:var(--te-text)!important;}
+.settings-option{padding:18px 20px!important;gap:16px!important;min-height:68px!important;align-items:center!important;}
+.settings-option p{margin-top:4px!important;line-height:1.45!important;}
+.goal-input-group{padding:6px 12px!important;gap:6px!important;}
+.goal-input-group input{width:44px!important;}

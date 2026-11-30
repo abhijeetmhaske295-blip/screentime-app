@@ -680,15 +680,6 @@ function App() {
             LOCAL TRACKING
           </div>
         </div>
-
-        <div className="sidebar-footer">
-          <div className="avatar">ST</div>
-          <div className="profile-info">
-            <strong>My workspace</strong>
-            <span>Personal device</span>
-          </div>
-          <span className="online-dot" />
-        </div>
       </aside>
 
       <main className="main-content">
@@ -767,13 +758,6 @@ function App() {
                   <div className="date-line">
                     <Clock3 size={14} />
                     {displayDate}
-                  </div>
-                </div>
-                <div className="welcome-decoration" aria-hidden="true">
-                  <div className="decor-orbit orbit-one" />
-                  <div className="decor-orbit orbit-two" />
-                  <div className="decor-core">
-                    <Clock3 size={28} />
                   </div>
                 </div>
               </section>
