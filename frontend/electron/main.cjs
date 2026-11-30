@@ -72,13 +72,6 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
 
-  mainWindow.on('close', (event) => {
-    if (!quitting) {
-      event.preventDefault();
-      mainWindow.hide();
-    }
-  });
-
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -133,6 +126,8 @@ app.whenReady().then(async () => {
     createWindow();
   }
 });
+
+app.on('window-all-closed', (e) => { if (!quitting) e.preventDefault(); });
 
 app.on('before-quit', () => {
   quitting = true;

@@ -479,8 +479,20 @@ function App() {
                 </div>
 
                 <div className="app-info">
-                  <div className="app-name">
-                    {friendlyName(app.app_name)}
+                  <div className="app-name app-name-row">
+                    <span>{friendlyName(app.app_name)}</span>
+                    <button
+                      type="button"
+                      className={`inline-cat-pill cat-pill-${getCategory(app.app_name).toLowerCase()}`}
+                      title="Click to change category"
+                      onClick={() => {
+                        const cur = getCategory(app.app_name);
+                        const next = CATEGORIES[(CATEGORIES.indexOf(cur) + 1) % CATEGORIES.length];
+                        setAppCategory(app.app_name, next);
+                      }}
+                    >
+                      {getCategory(app.app_name)}
+                    </button>
                   </div>
                   <div className="app-bar-track">
                     <div
@@ -558,6 +570,20 @@ function App() {
           role="img"
           aria-label={`${Math.round(limitPercent)} percent of daily limit used`}
         >
+          <defs>
+            <clipPath id="goalLiquidClip">
+              <circle cx="100" cy="100" r="68" />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#goalLiquidClip)">
+            <rect
+              x="28"
+              y={168 - (Math.min(100, Math.max(0, limitPercent)) / 100) * 136}
+              width="144"
+              height="144"
+              className="goal-liquid-fill"
+            />
+          </g>
           <circle cx="100" cy="100" r="78" className="ring-track" />
           <circle
             cx="100"
@@ -687,9 +713,11 @@ function App() {
           <div className="breadcrumb"><strong>{activeNav}</strong></div>
 
           <div className="topbar-actions">
-            <div className="live-indicator">
-              <span />
-              TRACKER ACTIVE
+            <div className={`pulse-pill ${error ? "is-offline" : ""}`} title="127.0.0.1:8000">
+              <svg className="pulse-svg" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+                <polyline className="pulse-line" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" points="1,7 6,7 9,2 12,12 15,4 18,7 25,7" />
+              </svg>
+              <span>{error ? "OFFLINE" : "TRACKER ACTIVE"}</span>
             </div>
 
             <button
@@ -710,7 +738,7 @@ function App() {
             </button>
 
             <button
-              className={`icon-button ${refreshing ? "spinning" : ""}`}
+              className={`icon-button windup-refresh ${refreshing ? "spinning" : ""}`}
               aria-label="Refresh statistics"
               title="Refresh statistics"
               onClick={() => void loadData(true)}
@@ -765,25 +793,46 @@ function App() {
                 <button type="button" className="kpi-item" onClick={() => navigate("Insights")}>
                   <div className="kpi-head">
                     <span>TODAY</span>
-                    <Clock3 size={15} />
+                    <span className="kpi-arrow">↗</span>
                   </div>
                   <div className="kpi-val">{loading && !stats ? "—" : formatDuration(totalSeconds)}</div>
-                  <div className="kpi-sub">Total screen time · View insights</div>
+                  <div className="kpi-spark" aria-hidden="true">
+                    {chartData.map((d) => {
+                      const maxH = Math.max(0.5, ...chartData.map((x) => x.hours));
+                      const pct = Math.max(12, Math.round((d.hours / maxH) * 100));
+                      return <span key={d.date} className="kpi-spark-bar" style={{ height: `${pct}%` }} />;
+                    })}
+                  </div>
+                  <div className="kpi-sub">Avg {formatDuration(averageDaily)}/day</div>
                 </button>
 
                 <button type="button" className="kpi-item" onClick={() => navigate("Applications")}>
                   <div className="kpi-head">
                     <span>MONITORED</span>
-                    <AppWindow size={15} />
+                    <span className="kpi-arrow">↗</span>
                   </div>
                   <div className="kpi-val">{loading && !stats ? "—" : applications.length}</div>
-                  <div className="kpi-sub">Active applications today</div>
+                  <div className="kpi-dots" aria-hidden="true">
+                    {applications.slice(0, 6).map((a) => (
+                      <span key={a.app_name} className={`kpi-app-dot cat-${getCategory(a.app_name).toLowerCase()}`} title={friendlyName(a.app_name)} />
+                    ))}
+                  </div>
+                  <div className="kpi-sub">Active apps today</div>
                 </button>
 
-                <button type="button" className="kpi-item" onClick={() => navigate("Settings")}>
+                <div
+                  className="kpi-item kpi-interactive"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate("Settings")}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") navigate("Settings"); }}
+                >
                   <div className="kpi-head">
                     <span>DAILY GOAL</span>
-                    <Target size={15} />
+                    <div className="kpi-quick-step" onClick={(e) => e.stopPropagation()}>
+                      <button type="button" aria-label="Decrease goal 15m" onClick={() => changeGoal(Math.max(15, limitMinutes - 15))}>−</button>
+                      <button type="button" aria-label="Increase goal 15m" onClick={() => changeGoal(Math.min(1440, limitMinutes + 15))}>+</button>
+                    </div>
                   </div>
                   <div className="kpi-val">{Math.round(limitPercent)}%</div>
                   <div className="kpi-bar">
@@ -794,15 +843,19 @@ function App() {
                       ? "Goal reached"
                       : `${formatDuration(limitSeconds - totalSeconds)} left of ${formatDuration(limitSeconds)}`}
                   </div>
-                </button>
+                </div>
 
                 <button type="button" className="kpi-item" onClick={() => navigate("Applications")}>
                   <div className="kpi-head">
                     <span>TOP APP</span>
-                    <TrendingUp size={15} />
+                    <span className="kpi-arrow">↗</span>
                   </div>
                   <div className="kpi-val">{topApp ? friendlyName(topApp.app_name) : "—"}</div>
-                  <div className="kpi-sub">{topApp ? formatDuration(topApp.seconds) : "No usage yet"}</div>
+                  <div className="kpi-sub">
+                    {topApp
+                      ? `${formatDuration(topApp.seconds)} · ${totalSeconds > 0 ? Math.round((topApp.seconds / totalSeconds) * 100) : 0}% share`
+                      : "No usage yet"}
+                  </div>
                 </button>
               </section>
 
@@ -1095,13 +1148,19 @@ function App() {
                         : "Available in the packaged desktop app (.exe / .dmg)."}
                     </p>
                   </div>
-                  <button
+                                    <button
                     type="button"
-                    className={`auto-launch-btn ${autoLaunch ? "is-on" : ""}`}
+                    role="switch"
+                    aria-checked={autoLaunch}
+                    className={`rocker-switch ${autoLaunch ? "is-on" : ""}`}
                     disabled={!autoLaunchSupported}
                     onClick={() => void toggleAutoLaunch()}
                   >
-                    {autoLaunch ? "Enabled" : "Disabled"}
+                    <span className="rocker-led" aria-hidden="true" />
+                    <span className="rocker-track">
+                      <span className="rocker-thumb" />
+                    </span>
+                    <span className="rocker-label">{autoLaunch ? "ON" : "OFF"}</span>
                   </button>
                 </div>
               </section>
