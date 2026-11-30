@@ -1,0 +1,19 @@
+ 
+===== Dashboard launch: 28-11-2026 16:07:41.75 ===== 
+
+> frontend@0.0.0 dev
+> vite --host 127.0.0.1 --port 5173 --strictPort
+
+[31merror when starting dev server:
+Error: Found another Vite dev process for this project at http://localhost:5173/ (PID 8668).
+Pass --bypass-lock to bypass this check.
+    at scanCommandLocks (file:///C:/study%20all%20language/screentime/frontend/node_modules/vite/dist/node/cli.js:741:9)
+    at async Object.publish (file:///C:/study%20all%20language/screentime/frontend/node_modules/vite/dist/node/cli.js:808:4)
+    at async BasicMinimalPluginContext.configureServer (file:///C:/study%20all%20language/screentime/frontend/node_modules/vite/dist/node/cli.js:852:3)
+    at async applyMiddlewares (file:///C:/study%20all%20language/screentime/frontend/node_modules/vite/dist/node/chunks/node.js:26264:84)
+    at async _createServer (file:///C:/study%20all%20language/screentime/frontend/node_modules/vite/dist/node/chunks/node.js:26176:3)
+    at async CAC.<anonymous> (file:///C:/study%20all%20language/screentime/frontend/node_modules/vite/dist/node/cli.js:962:18) {
+  plugin: 'vite:command-lock',
+  hook: 'configureServer'
+}[39m
+Dashboard exited with code 1 at 28-11-2026 16:07:42.45 
