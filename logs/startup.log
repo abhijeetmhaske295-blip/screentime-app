@@ -1280,3 +1280,381 @@ INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 Tracker exited with code -1073741819 at 30-11-2026 22:46:55.31 
  
 ===== Tracker launch: 30-11-2026 22:49:03.97 ===== 
+INFO:     Started server process [23892]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+ScreenTime tracker started.
+Dashboard API: http://127.0.0.1:8000
+API documentation: http://127.0.0.1:8000/docs
+INFO:     127.0.0.1:52890 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49670 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49670 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64954 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64356 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59718 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62841 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53100 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62757 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64403 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58097 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55931 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51933 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52407 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53039 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63556 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58099 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51991 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50184 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49670 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64716 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63719 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56988 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53487 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53487 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56988 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56988 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53487 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56988 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53487 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52258 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65028 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55456 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49915 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56930 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53916 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62337 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56694 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54896 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61508 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55360 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49670 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50465 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57191 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49694 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55775 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62520 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52522 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54574 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56885 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57092 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57954 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60470 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62970 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64050 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56001 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49940 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54645 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50057 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51436 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53608 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56361 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60005 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56732 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51270 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57268 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57028 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56233 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60509 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59463 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53733 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54713 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49770 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59576 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61691 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54176 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51678 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51680 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50570 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50736 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55977 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58279 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60724 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57661 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49812 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60493 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54356 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52292 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57648 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54387 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60559 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54549 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53420 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50008 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57282 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64987 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62382 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59079 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51899 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54412 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52710 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58794 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59353 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62764 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59630 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51806 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49932 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50623 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55831 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49866 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52529 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57167 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51271 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58997 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52400 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58370 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60691 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65350 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53530 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58142 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58710 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64856 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56433 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51559 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59024 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54432 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49347 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58617 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52466 - "GET /stats/daily?days=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64230 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54868 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54868 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50584 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58291 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51676 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56277 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50903 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54810 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62095 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53254 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55091 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63357 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51976 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64195 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58491 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60598 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58491 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60598 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58492 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58491 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60598 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59819 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61365 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50087 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61313 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54446 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54510 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64782 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54404 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61132 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58307 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58308 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51739 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51154 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50780 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64126 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57518 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65122 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56847 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54080 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58706 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58069 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58707 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54551 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53752 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61472 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60540 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64391 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63993 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57120 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51862 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64861 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57513 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50236 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53809 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53810 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54362 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59041 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57690 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55415 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52005 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50989 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52006 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52007 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55822 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49700 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50236 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50316 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61158 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60851 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54478 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63837 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56515 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60698 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61277 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60403 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50575 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59354 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58901 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54649 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57888 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62252 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64560 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62255 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50995 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55851 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54246 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63362 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53396 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53399 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64117 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64117 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53661 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54787 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57340 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59981 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57340 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59981 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65230 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63498 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50430 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51438 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50967 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54176 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62570 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54692 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54692 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62570 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62575 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56881 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51435 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64487 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58688 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61164 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64526 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57629 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54307 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63512 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65074 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51785 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64447 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64448 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54483 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60980 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53903 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59833 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51361 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65057 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52025 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64488 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60143 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58898 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57594 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50716 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57595 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49198 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64219 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56797 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49177 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56912 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55727 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49180 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55868 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63273 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62933 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56268 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62934 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49670 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63121 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56083 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52413 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51587 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51852 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55491 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52918 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64265 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50286 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59012 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57931 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57933 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54986 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63870 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51797 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61582 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65298 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56407 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63531 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56657 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55176 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59584 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59588 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51477 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60513 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49806 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55928 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58122 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58088 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57768 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56553 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57769 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56553 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57768 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57768 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56553 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56553 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57768 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58825 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61924 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64658 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51833 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58874 - "GET /stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56935 - "GET /stats/daily?days=30 HTTP/1.1" 200 OK
+Tracker exited with code 1073807364 at 30-11-2026 23:41:53.41 
+ 
+===== Tracker launch: 01-12-2026  9:20:29.37 ===== 
+INFO:     Started server process [1336]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Tracker exited with code -1073741819 at 01-12-2026 11:41:42.09 
+ 
+===== Tracker launch: 01-12-2026 12:23:57.61 ===== 
+INFO:     Started server process [23820]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Tracker exited with code -1073741819 at 01-12-2026 13:26:43.55 
+ 
+===== Tracker launch: 01-12-2026 21:18:41.62 ===== 
+INFO:     Started server process [24020]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Tracker exited with code -1073741819 at 01-12-2026 22:33:09.38 
+ 
+===== Tracker launch: 02-12-2026  8:42:50.67 ===== 
+INFO:     Started server process [10120]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Tracker exited with code -1073741819 at 02-12-2026 10:40:28.65 
+ 
+===== Tracker launch: 02-12-2026 21:28:54.12 ===== 
+INFO:     Started server process [7956]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Exception ignored in: <function _compointer_base.__del__ at 0x00000179E55DA0C0>
+Traceback (most recent call last):
+  File "C:\study all language\screentime\.venv\Lib\site-packages\comtypes\_post_coinit\unknwn.py", line 288, in __del__
+    self.Release()  # type: ignore
+  File "C:\study all language\screentime\.venv\Lib\site-packages\comtypes\_post_coinit\unknwn.py", line 420, in Release
+    return self.__com_Release()  # type: ignore
+OSError: exception: access violation writing 0x0000000000000000
+Tracker exited with code -1073741819 at 02-12-2026 21:57:01.44 
+ 
+===== Tracker launch: 02-12-2026 22:08:13.47 ===== 

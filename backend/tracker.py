@@ -33,6 +33,23 @@ MEDIA_OR_BROWSER_APPS = {
     "primevideo.exe",
 }
 
+MEDIA_TITLE_KEYWORDS = (
+    "youtube",
+    "netflix",
+    "prime video",
+    "hotstar",
+    "disney+",
+    "jiocinema",
+    "sonyliv",
+    "twitch",
+    "crunchyroll",
+    "plex",
+    "vlc media player",
+    "mpv",
+    "movies & tv",
+    "media player",
+)
+
 
 class LASTINPUTINFO(ctypes.Structure):
     _fields_ = [
@@ -68,28 +85,18 @@ def get_idle_seconds() -> float:
     return 0.0
 
 
-def _is_windows_audio_playing() -> bool:
-    try:
-        from ctypes import POINTER, cast
-        from comtypes import CLSCTX_ALL
-        from pycaw.pycaw import AudioUtilities, IAudioMeterInformation
-
-        device = AudioUtilities.GetSpeakers()
-        raw_dev = getattr(device, "_dev", device)
-        interface = raw_dev.Activate(IAudioMeterInformation._iid_, CLSCTX_ALL, None)
-        meter = cast(interface, POINTER(IAudioMeterInformation))
-        return meter.GetPeakValue() > 0.001
-    except Exception:
-        return False
-
-
-def _is_windows_fullscreen_media(app_name: str | None) -> bool:
+def _is_windows_media_active(app_name: str | None) -> bool:
     if not app_name or app_name.lower() not in MEDIA_OR_BROWSER_APPS:
         return False
     try:
         hwnd = win32gui.GetForegroundWindow()
         if not hwnd:
             return False
+
+        title = (win32gui.GetWindowText(hwnd) or "").lower()
+        if any(keyword in title for keyword in MEDIA_TITLE_KEYWORDS):
+            return True
+
         left, top, right, bottom = win32gui.GetWindowRect(hwnd)
         screen_w = ctypes.windll.user32.GetSystemMetrics(0)
         screen_h = ctypes.windll.user32.GetSystemMetrics(1)
@@ -102,7 +109,7 @@ def is_watching_media(app_name: str | None) -> bool:
     if sys.platform == "win32":
         if app_name and app_name.lower() == "lockapp.exe":
             return False
-        return _is_windows_audio_playing() or _is_windows_fullscreen_media(app_name)
+        return _is_windows_media_active(app_name)
 
     if sys.platform == "darwin":
         try:
@@ -161,13 +168,6 @@ def get_active_app() -> str | None:
 
 
 def tracking_loop(stop_event: Event):
-    if sys.platform == "win32":
-        try:
-            import comtypes
-            comtypes.CoInitialize()
-        except Exception:
-            pass
-
     while not stop_event.is_set():
         started = time.monotonic()
 
