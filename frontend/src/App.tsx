@@ -1205,19 +1205,13 @@ function App() {
                         : "Available in the packaged desktop app (.exe / .dmg)."}
                     </p>
                   </div>
-                                    <button
+                                                      <button
                     type="button"
-                    role="switch"
-                    aria-checked={autoLaunch}
-                    className={`rocker-switch ${autoLaunch ? "is-on" : ""}`}
+                    className={`startup-action-btn ${autoLaunch ? "is-on" : ""}`}
                     disabled={!autoLaunchSupported}
                     onClick={() => void toggleAutoLaunch()}
                   >
-                    <span className="rocker-led" aria-hidden="true" />
-                    <span className="rocker-track">
-                      <span className="rocker-thumb" />
-                    </span>
-                    <span className="rocker-label">{autoLaunch ? "ON" : "OFF"}</span>
+                    {autoLaunch ? "Disable auto-start" : "Enable auto-start"}
                   </button>
                 </div>
               </section>
