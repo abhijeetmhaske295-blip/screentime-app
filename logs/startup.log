@@ -1658,3 +1658,10 @@ OSError: exception: access violation writing 0x0000000000000000
 Tracker exited with code -1073741819 at 02-12-2026 21:57:01.44 
  
 ===== Tracker launch: 02-12-2026 22:08:13.47 ===== 
+INFO:     Started server process [15292]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Tracker exited with code -1073741819 at 02-12-2026 22:13:48.48 
+ 
+===== Tracker launch: 02-12-2026 22:16:15.18 ===== 
