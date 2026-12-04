@@ -32,6 +32,12 @@ def initialize_database():
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_usage_date
             ON app_usage(usage_date)
         """)
@@ -75,3 +81,31 @@ def get_daily_totals(days: int = 7):
         """, (f"-{days - 1} days",)).fetchall()
 
         return [dict(row) for row in rows]
+
+def get_daily_limit(default_minutes: int = 240) -> int:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT value FROM settings WHERE key = 'daily_limit_minutes'"
+        ).fetchone()
+        if row:
+            try:
+                val = int(row["value"])
+                if 15 <= val <= 1440:
+                    return val
+            except ValueError:
+                pass
+    return default_minutes
+
+
+def set_daily_limit(minutes: int) -> int:
+    clamped = max(15, min(int(minutes), 1440))
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO settings (key, value)
+            VALUES ('daily_limit_minutes', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            """,
+            (str(clamped),),
+        )
+    return clamped

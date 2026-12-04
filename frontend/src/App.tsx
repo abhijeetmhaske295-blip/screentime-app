@@ -125,7 +125,7 @@ function App() {
   const [limitMinutes, setLimitMinutes] = useState(() => {
     try {
       const saved = Number(localStorage.getItem("screen-time-goal"));
-      return [120, 180, 240, 300, 360, 480].includes(saved)
+      return Number.isFinite(saved) && saved >= 15 && saved <= 1440
         ? saved
         : DEFAULT_LIMIT;
     } catch {
@@ -149,14 +149,25 @@ function App() {
     });
   };
 
+  useEffect(() => {
+    fetch(${API}/limits).then((r) => r.ok ? r.json() : null).then((d) => {
+      if (d && Number.isFinite(d.daily_limit_minutes)) {
+        setLimitMinutes(d.daily_limit_minutes);
+        try { localStorage.setItem("screen-time-goal", String(d.daily_limit_minutes)); } catch {}
+      }
+    }).catch(() => {});
+  }, []);
+
   const changeGoal = (value: number) => {
-    setLimitMinutes(value);
+    const clamped = Math.max(15, Math.min(1440, Math.round(value)));
+    setLimitMinutes(clamped);
 
     try {
-      localStorage.setItem("screen-time-goal", String(value));
+      localStorage.setItem("screen-time-goal", String(clamped));
     } catch {
       // The goal remains usable for this session.
     }
+    fetch(${API}/limits, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ daily_limit_minutes: clamped }) }).catch(() => {});
   };
 
   const loadData = useCallback(async (manual = false) => {

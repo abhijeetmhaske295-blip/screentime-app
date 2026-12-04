@@ -1,10 +1,13 @@
 from datetime import datetime
 from fastapi import FastAPI, Query
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import (
     get_usage_for_date,
     get_daily_totals,
+    get_daily_limit,
+    set_daily_limit,
 )
 
 app = FastAPI(title="ScreenTime API", version="1.0.0")
@@ -19,7 +22,7 @@ app.add_middleware(
         "file://",
     ],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "PUT"],
     allow_headers=["*"],
 )
 
@@ -48,10 +51,22 @@ def daily_stats(days: int = Query(default=7, ge=1, le=90)):
     return {"days": get_daily_totals(days)}
 
 
+class LimitUpdate(BaseModel):
+    daily_limit_minutes: int = Field(ge=15, le=1440)
+
+
 @app.get("/limits")
 def get_limits():
     return {
-        "daily_limit_minutes": 240,
-        "configured": False,
-        "message": "Custom limits are not implemented yet.",
+        "daily_limit_minutes": get_daily_limit(240),
+        "configured": True,
+    }
+
+
+@app.put("/limits")
+def update_limits(payload: LimitUpdate):
+    saved = set_daily_limit(payload.daily_limit_minutes)
+    return {
+        "daily_limit_minutes": saved,
+        "configured": True,
     }
