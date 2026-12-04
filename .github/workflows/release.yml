@@ -60,6 +60,15 @@ jobs:
           npm run build
           npx electron-builder --publish never
 
+      - name: Upload Test Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: screentime-test-${{ matrix.platform }}
+          path: |
+            frontend/release/*.exe
+            frontend/release/*.dmg
+            frontend/release/*.zip
+
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
