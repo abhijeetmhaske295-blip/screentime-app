@@ -1,4 +1,6 @@
-const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, shell } = require('electron');
+const https = require('https');
+const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -67,6 +69,73 @@ async function ensureBackendRunning() {
   });
 }
 
+function checkMacUpdate(manual = false) {
+  const req = https.get(
+    'https://api.github.com/repos/abhijeetmhaske295-blip/screentime-app/releases/latest',
+    { headers: { 'User-Agent': 'ScreenTimeTracker' } },
+    (res) => {
+      let body = '';
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => {
+        try {
+          const rel = JSON.parse(body);
+          const latest = (rel.tag_name || '').replace(/^v/, '');
+          const current = app.getVersion();
+          if (latest && latest !== current) {
+            dialog.showMessageBox({
+              type: 'info',
+              title: 'Update Available',
+              message: `Screen Time Tracker v${latest} is available (you have v${current}).`,
+              buttons: ['Download Update', 'Later']
+            }).then(({ response }) => {
+              if (response === 0 && rel.html_url) shell.openExternal(rel.html_url);
+            });
+          } else if (manual) {
+            dialog.showMessageBox({ type: 'info', title: 'Up to Date', message: `You are on the latest version (v${current}).` });
+          }
+        } catch { /* ignore */ }
+      });
+    }
+  );
+  req.on('error', () => {});
+}
+
+function setupAutoUpdater() {
+  if (!app.isPackaged) return;
+  if (process.platform === 'win32') {
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.on('update-downloaded', (info) => {
+      dialog.showMessageBox({
+        type: 'info',
+        title: 'Update Ready',
+        message: `Version ${info.version} has been downloaded. Restart now to install?`,
+        buttons: ['Restart & Update', 'Later']
+      }).then(({ response }) => {
+        if (response === 0) {
+          quitting = true;
+          autoUpdater.quitAndInstall();
+        }
+      });
+    });
+    setTimeout(() => autoUpdater.checkForUpdatesAndNotify().catch(() => {}), 10000);
+    setInterval(() => autoUpdater.checkForUpdatesAndNotify().catch(() => {}), 6 * 60 * 60 * 1000);
+  } else if (process.platform === 'darwin') {
+    setTimeout(() => checkMacUpdate(false), 10000);
+  }
+}
+
+function checkForUpdatesManual() {
+  if (!app.isPackaged) {
+    dialog.showMessageBox({ type: 'info', title: 'Dev Mode', message: 'Updates are only checked in packaged builds.' });
+    return;
+  }
+  if (process.platform === 'win32') {
+    autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+  } else {
+    checkMacUpdate(true);
+  }
+}
 function createWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
@@ -117,6 +186,7 @@ function createTray() {
 
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Screen Time Tracker', click: createWindow },
+    { label: 'Check for Updates', click: checkForUpdatesManual },
     { type: 'separator' },
     {
       label: 'Quit Tracker App',
@@ -149,6 +219,7 @@ app.whenReady().then(async () => {
   await ensureBackendRunning();
   app.setAppUserModelId('local.screentimetracker');
   createTray();
+  setupAutoUpdater();
 
   if (process.argv.includes('--show')) {
     createWindow();

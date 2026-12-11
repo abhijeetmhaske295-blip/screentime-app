@@ -68,6 +68,8 @@ jobs:
             frontend/release/*.exe
             frontend/release/*.dmg
             frontend/release/*.zip
+            frontend/release/latest*.yml
+            frontend/release/*.blockmap
 
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
@@ -77,3 +79,5 @@ jobs:
             frontend/release/*.exe
             frontend/release/*.dmg
             frontend/release/*.zip
+            frontend/release/latest*.yml
+            frontend/release/*.blockmap
