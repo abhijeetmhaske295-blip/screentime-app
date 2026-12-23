@@ -50,7 +50,15 @@ function guessCategory(name: string): Category {
 function normalizeStats(raw: unknown): AppUsage[] {
   if (!raw) return [];
   const obj = raw as Record<string, unknown>;
-  const list = Array.isArray(raw) ? raw : Array.isArray(obj.apps) ? obj.apps : Array.isArray(obj.data) ? obj.data : null;
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(obj.applications)
+      ? obj.applications
+      : Array.isArray(obj.apps)
+        ? obj.apps
+        : Array.isArray(obj.data)
+          ? obj.data
+          : null;
   if (list) {
     return list
       .map((item) => {
@@ -61,27 +69,28 @@ function normalizeStats(raw: unknown): AppUsage[] {
       })
       .filter((a) => a.name && a.seconds > 0);
   }
-  if (typeof raw === "object") {
-    return Object.entries(obj)
-      .filter(([, v]) => typeof v === "number" && v > 0)
-      .map(([name, v]) => ({ name, seconds: v as number }));
-  }
   return [];
 }
 
 function normalizeDaily(raw: unknown): DailyEntry[] {
   if (!raw) return [];
   const obj = raw as Record<string, unknown>;
-  const list = Array.isArray(raw) ? raw : Array.isArray(obj.days) ? obj.days : Array.isArray(obj.daily) ? obj.daily : [];
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(obj.days)
+      ? obj.days
+      : Array.isArray(obj.daily)
+        ? obj.daily
+        : [];
   return list
     .map((item) => {
       const rec = item as Record<string, unknown>;
-      const date = String(rec.date ?? rec.day ?? "");
+      const date = String(rec.usage_date ?? rec.date ?? rec.day ?? "").trim();
       const seconds = Number(rec.total_seconds ?? rec.seconds ?? (Number(rec.minutes ?? 0) * 60));
       const topApp = rec.top_app ? String(rec.top_app) : undefined;
       return { date, seconds: Number.isFinite(seconds) ? Math.max(0, seconds) : 0, topApp };
     })
-    .filter((d) => d.date);
+    .filter((d) => d.date && d.seconds > 0);
 }
 
 function formatShortDate(dateStr: string): string {
