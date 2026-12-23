@@ -1,81 +1,83 @@
-
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 :root {
-  font-family: "DM Sans", sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --bg: #1b1a18;
+  --bg-elev: #201f1c;
+  --surface: #262421;
+  --surface-2: #302d29;
+  --surface-hover: #383530;
+  --border: rgba(242, 238, 231, 0.085);
+  --border-strong: rgba(242, 238, 231, 0.16);
+  --highlight: rgba(255, 250, 240, 0.045);
+  --text: #f2eee7;
+  --text-2: rgba(242, 238, 231, 0.72);
+  --text-muted: rgba(242, 238, 231, 0.46);
+  --accent: #f2eee7;
+  --accent-ink: #1b1a18;
+
+  --cat-focus: #86b07c;
+  --cat-focus-bg: rgba(134, 176, 124, 0.16);
+  --cat-browsing: #7a9ec2;
+  --cat-browsing-bg: rgba(122, 158, 194, 0.16);
+  --cat-entertainment: #d4a363;
+  --cat-entertainment-bg: rgba(212, 163, 99, 0.17);
+  --cat-other: #a19b90;
+  --cat-other-bg: rgba(161, 155, 144, 0.16);
+  --blush: #d98e7c;
+
+  --r-panel: 14px;
+  --r-card: 11px;
+  --r-ctrl: 8px;
+
+  --spring: cubic-bezier(0.32, 1.2, 0.45, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+[data-theme="light"] {
+  --bg: #e6e0d6;
+  --bg-elev: #efeae2;
+  --surface: #f8f5f0;
+  --surface-2: #e7e1d7;
+  --surface-hover: #dcd5c9;
+  --border: rgba(34, 31, 27, 0.09);
+  --border-strong: rgba(34, 31, 27, 0.18);
+  --highlight: rgba(255, 255, 255, 0.72);
+  --text: #221f1b;
+  --text-2: rgba(34, 31, 27, 0.72);
+  --text-muted: rgba(34, 31, 27, 0.48);
+  --accent: #221f1b;
+  --accent-ink: #f8f5f0;
+
+  --cat-focus: #4f7546;
+  --cat-focus-bg: rgba(79, 117, 70, 0.13);
+  --cat-browsing: #44678a;
+  --cat-browsing-bg: rgba(68, 103, 138, 0.13);
+  --cat-entertainment: #a36f2e;
+  --cat-entertainment-bg: rgba(163, 111, 46, 0.14);
+  --cat-other: #706b62;
+  --cat-other-bg: rgba(112, 107, 98, 0.13);
+  --blush: #c9725e;
+}
+
+html, body, #root {
+  height: 100%;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
-  font-feature-settings: "ss01" on;
-
-  color: #000000;
-  background: #FFFDF2;
-  color-scheme: dark;
+  transition: background-color 280ms var(--ease-out), color 280ms var(--ease-out);
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-width: 320px;
-  min-height: 100%;
-  background: #FFFDF2;
-  scroll-behavior: smooth;
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background: #FFFDF2;
-}
-
-body,
-button,
-input,
-select,
-textarea {
-  font-family: "DM Sans", sans-serif;
-}
-
-button {
-  color: inherit;
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #000000;
-  outline-offset: 3px;
-}
-
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-::selection {
-  background: #000000;
-  color: #FFFDF2;
-}
-
-#root {
-  min-height: 100vh;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+button { background: none; border: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
