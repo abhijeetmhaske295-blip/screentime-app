@@ -150,7 +150,7 @@ function App() {
   };
 
   useEffect(() => {
-    fetch(${API}/limits).then((r) => r.ok ? r.json() : null).then((d) => {
+    fetch(`${API}/limits`).then((r) => r.ok ? r.json() : null).then((d) => {
       if (d && Number.isFinite(d.daily_limit_minutes)) {
         setLimitMinutes(d.daily_limit_minutes);
         try { localStorage.setItem("screen-time-goal", String(d.daily_limit_minutes)); } catch {}
@@ -167,7 +167,7 @@ function App() {
     } catch {
       // The goal remains usable for this session.
     }
-    fetch(${API}/limits, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ daily_limit_minutes: clamped }) }).catch(() => {});
+    fetch(`${API}/limits`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ daily_limit_minutes: clamped }) }).catch(() => {});
   };
 
   const loadData = useCallback(async (manual = false) => {

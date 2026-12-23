@@ -1,7 +1,7 @@
 {
     "name":  "frontend",
     "private":  true,
-    "version":  "1.2.0",
+    "version":  "1.2.1",
     "type":  "module",
     "scripts":  {
                     "dev":  "vite",
@@ -43,8 +43,20 @@
                                       "output":  "release"
                                   },
                   "files":  [
-                                "dist/**/*",
-                                "electron/**/*",
+                                {
+                                    "from":  "dist",
+                                    "to":  "dist",
+                                    "filter":  [
+                                                   "**/*"
+                                               ]
+                                },
+                                {
+                                    "from":  "electron",
+                                    "to":  "electron",
+                                    "filter":  [
+                                                   "**/*"
+                                               ]
+                                },
                                 "package.json"
                             ],
                   "extraResources":  [
