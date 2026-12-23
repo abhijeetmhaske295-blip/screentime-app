@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .database import (
     get_usage_for_date,
+    get_hourly_usage_for_date,
     get_daily_totals,
     get_daily_limit,
     set_daily_limit,
@@ -49,6 +50,15 @@ def today_stats():
 @app.get("/stats/daily")
 def daily_stats(days: int = Query(default=7, ge=1, le=90)):
     return {"days": get_daily_totals(days)}
+
+
+@app.get("/stats/hourly")
+def hourly_stats(date: str | None = Query(default=None)):
+    target_date = date or datetime.now().astimezone().date().isoformat()
+    return {
+        "date": target_date,
+        "hours": get_hourly_usage_for_date(target_date),
+    }
 
 
 class LimitUpdate(BaseModel):
