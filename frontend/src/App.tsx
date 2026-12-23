@@ -1,1322 +1,628 @@
-
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Activity,
-  AppWindow,
-  ArrowUpRight,
-  Clock3,
-  Code2,
-  Gamepad2,
-  Globe,
-  LayoutDashboard,
-  Monitor,
-  Moon,
-  RefreshCw,
-  Settings2,
-  ShieldCheck,
-  Sun,
-  Target,
-  TrendingUp,
-} from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 
 const API = "http://127.0.0.1:8000";
-const DEFAULT_LIMIT = 240;
+const CATEGORIES = ["Focus", "Browsing", "Entertainment", "Other"] as const;
+type Category = (typeof CATEGORIES)[number];
+type View = "today" | "timeline" | "settings";
+type SortMode = "time" | "name" | "category";
 
-type Theme = "light" | "dark";
-type Page = "Overview" | "Applications" | "Insights" | "Settings";
-
-type AppUsage = {
-  app_name: string;
-  seconds: number;
+const CAT_COLOR: Record<Category, string> = {
+  Focus: "var(--cat-focus)",
+  Browsing: "var(--cat-browsing)",
+  Entertainment: "var(--cat-entertainment)",
+  Other: "var(--cat-other)",
 };
 
-type DailyTotal = {
-  usage_date: string;
-  total_seconds: number;
-};
+const BOOP_LINES = ["doing great!", "sip some water", "blink break", "cozy focus", "you got this"];
 
-type Stats = {
-  date: string;
-  total_seconds: number;
-  total_minutes: number;
-  applications: AppUsage[];
-};
+interface AppUsage { name: string; seconds: number; }
+interface DailyEntry { date: string; seconds: number; topApp?: string; };
 
-type AppCategory = "Focus" | "Browsing" | "Entertainment" | "Other";
-
-const CATEGORY_STORAGE_KEY = "screentime_app_categories";
-const CATEGORIES: AppCategory[] = ["Focus", "Browsing", "Entertainment", "Other"];
-
-function defaultCategoryForApp(name: string): AppCategory {
-  const app = name.toLowerCase();
-  if (/code|terminal|powershell|cmd|pycharm|idea|notepad|word|excel|obsidian|notion|figma|iterm/.test(app)) {
-    return "Focus";
-  }
-  if (/brave|chrome|msedge|firefox|safari|opera|arc/.test(app)) {
-    return "Browsing";
-  }
-  if (/vlc|mpv|spotify|netflix|primevideo|steam|epicgames|discord|wmplayer|potplayer/.test(app)) {
-    return "Entertainment";
-  }
-  return "Other";
-}
-
-function formatDuration(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-}
-
-function friendlyName(name: string): string {
-  return name.replace(/\.exe$/i, "").replace(/[-_]/g, " ");
-}
-
-function getAppIcon(name: string) {
-  const app = name.toLowerCase();
-
-  if (/chrome|firefox|msedge|browser/.test(app)) return Globe;
-  if (/code|idea|notepad|visual studio/.test(app)) return Code2;
-  if (/game|steam|riot/.test(app)) return Gamepad2;
-  if (/explorer|window/.test(app)) return Monitor;
-  if (/spotify|music/.test(app)) return Activity;
-
-  return AppWindow;
-}
-
-function formatDay(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-    weekday: "short",
-  });
-}
-
-function getInitialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem("screen-time-theme");
-
-    if (saved === "light" || saved === "dark") return saved;
-
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  } catch {
-    return "light";
-  }
-}
-
-function App() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [daily, setDaily] = useState<DailyTotal[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const [activeNav, setActiveNav] = useState<Page>("Overview");
-  const [limitMinutes, setLimitMinutes] = useState(() => {
-    try {
-      const saved = Number(localStorage.getItem("screen-time-goal"));
-      return Number.isFinite(saved) && saved >= 15 && saved <= 1440
-        ? saved
-        : DEFAULT_LIMIT;
-    } catch {
-      return DEFAULT_LIMIT;
-    }
-  });
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-
-  const toggleTheme = () => {
-    setTheme((current) => {
-      const next = current === "light" ? "dark" : "light";
-
-      try {
-        localStorage.setItem("screen-time-theme", next);
-      } catch {
-        // Theme still changes if storage is unavailable.
-      }
-
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    fetch(`${API}/limits`).then((r) => r.ok ? r.json() : null).then((d) => {
-      if (d && Number.isFinite(d.daily_limit_minutes)) {
-        setLimitMinutes(d.daily_limit_minutes);
-        try { localStorage.setItem("screen-time-goal", String(d.daily_limit_minutes)); } catch {}
-      }
-    }).catch(() => {});
-  }, []);
-
-  const changeGoal = (value: number) => {
-    const clamped = Math.max(15, Math.min(1440, Math.round(value)));
-    setLimitMinutes(clamped);
-
-    try {
-      localStorage.setItem("screen-time-goal", String(clamped));
-    } catch {
-      // The goal remains usable for this session.
-    }
-    fetch(`${API}/limits`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ daily_limit_minutes: clamped }) }).catch(() => {});
-  };
-
-  const loadData = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true);
-
-    try {
-      const [statsResponse, dailyResponse] = await Promise.all([
-        fetch(`${API}/stats`),
-        fetch(`${API}/stats/daily?days=30`),
-      ]);
-
-      if (!statsResponse.ok || !dailyResponse.ok) {
-        throw new Error("The backend returned an error.");
-      }
-
-      const statsData: Stats = await statsResponse.json();
-      const dailyData: { days: DailyTotal[] } =
-        await dailyResponse.json();
-
-      setStats(statsData);
-      setDaily(dailyData.days ?? []);
-      setError("");
-      setLastUpdated(new Date());
-    } catch {
-      setError(
-        "Can't connect to your tracker. Make sure the Python backend is running on port 8000."
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadData();
-
-    const timer = window.setInterval(() => {
-      void loadData();
-    }, 10000);
-
-    return () => window.clearInterval(timer);
-  }, [loadData]);
-
-  const applications = stats?.applications ?? [];
-  const totalSeconds = stats?.total_seconds ?? 0;
-  const limitSeconds = limitMinutes * 60;
-
-  const desktopApi = (window as unknown as {
-    screenTimeDesktop?: {
+declare global {
+  interface Window {
+    electronAPI?: {
       getAutoLaunch?: () => Promise<boolean>;
       setAutoLaunch?: (enabled: boolean) => Promise<boolean>;
     };
-  }).screenTimeDesktop;
+  }
+}
 
-  const [autoLaunch, setAutoLaunch] = useState(false);
-  const autoLaunchSupported = Boolean(desktopApi?.getAutoLaunch && desktopApi?.setAutoLaunch);
+const clampGoal = (min: number) => Math.max(15, Math.min(1440, Math.round(min)));
 
-  useEffect(() => {
-    if (!desktopApi?.getAutoLaunch) return;
-    desktopApi.getAutoLaunch().then((val) => setAutoLaunch(Boolean(val))).catch(() => {});
+function fmtDur(seconds: number): string {
+  const totalMin = Math.max(0, Math.round(seconds / 60));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h 00m`;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+function guessCategory(name: string): Category {
+  const n = name.toLowerCase();
+  if (/(code|terminal|powershell|cmd|wt|obsidian|notion|vim|pycharm|intellij|figma|word|excel)/.test(n)) return "Focus";
+  if (/(brave|chrome|firefox|edge|safari|arc|opera)/.test(n)) return "Browsing";
+  if (/(vlc|spotify|netflix|youtube|steam|epic|music|twitch)/.test(n)) return "Entertainment";
+  return "Other";
+}
+
+function normalizeStats(raw: unknown): AppUsage[] {
+  if (!raw) return [];
+  const obj = raw as Record<string, unknown>;
+  const list = Array.isArray(raw) ? raw : Array.isArray(obj.apps) ? obj.apps : Array.isArray(obj.data) ? obj.data : null;
+  if (list) {
+    return list
+      .map((item) => {
+        const rec = item as Record<string, unknown>;
+        const name = String(rec.app_name ?? rec.app ?? rec.name ?? "").trim();
+        const seconds = Number(rec.total_seconds ?? rec.seconds ?? (Number(rec.minutes ?? 0) * 60));
+        return { name, seconds: Number.isFinite(seconds) ? Math.max(0, seconds) : 0 };
+      })
+      .filter((a) => a.name && a.seconds > 0);
+  }
+  if (typeof raw === "object") {
+    return Object.entries(obj)
+      .filter(([, v]) => typeof v === "number" && v > 0)
+      .map(([name, v]) => ({ name, seconds: v as number }));
+  }
+  return [];
+}
+
+function normalizeDaily(raw: unknown): DailyEntry[] {
+  if (!raw) return [];
+  const obj = raw as Record<string, unknown>;
+  const list = Array.isArray(raw) ? raw : Array.isArray(obj.days) ? obj.days : Array.isArray(obj.daily) ? obj.daily : [];
+  return list
+    .map((item) => {
+      const rec = item as Record<string, unknown>;
+      const date = String(rec.date ?? rec.day ?? "");
+      const seconds = Number(rec.total_seconds ?? rec.seconds ?? (Number(rec.minutes ?? 0) * 60));
+      const topApp = rec.top_app ? String(rec.top_app) : undefined;
+      return { date, seconds: Number.isFinite(seconds) ? Math.max(0, seconds) : 0, topApp };
+    })
+    .filter((d) => d.date);
+}
+
+function formatShortDate(dateStr: string): string {
+  const dt = new Date(dateStr);
+  return Number.isNaN(dt.getTime()) ? dateStr : dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function formatWeekday(dateStr: string): string {
+  const dt = new Date(dateStr);
+  return Number.isNaN(dt.getTime()) ? dateStr.slice(0, 3) : dt.toLocaleDateString(undefined, { weekday: "short" });
+}
+
+function useSlidingPill(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  pillRef: React.RefObject<HTMLDivElement | null>,
+  dep: string | number
+) {
+  useLayoutEffect(() => {
+    const update = () => {
+      const container = containerRef.current;
+      const pill = pillRef.current;
+      if (!container || !pill) return;
+      const active = container.querySelector<HTMLElement>("[aria-current='page'], [aria-pressed='true']");
+      if (!active) return;
+      const cRect = container.getBoundingClientRect();
+      const bRect = active.getBoundingClientRect();
+      const padLeft = parseFloat(getComputedStyle(container).paddingLeft) || 0;
+      pill.style.width = `${bRect.width}px`;
+      pill.style.transform = `translateX(${bRect.left - cRect.left - padLeft}px)`;
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [containerRef, pillRef, dep]);
+}
+
+export default function App() {
+  const [view, setView] = useState<View>("today");
+  const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem("st_theme") === "light" ? "light" : "dark"));
+  const [goalMinutes, setGoalMinutes] = useState<number>(() => {
+    const saved = Number(localStorage.getItem("st_goal_minutes"));
+    return Number.isFinite(saved) && saved >= 15 ? clampGoal(saved) : 300;
+  });
+  const [catMap, setCatMap] = useState<Record<string, Category>>(() => {
+    try { return JSON.parse(localStorage.getItem("st_categories") || "{}"); } catch { return {}; }
+  });
+  const [apps, setApps] = useState<AppUsage[]>([]);
+  const [daily, setDaily] = useState<DailyEntry[]>([]);
+  const [online, setOnline] = useState(false);
+  const [autoStart, setAutoStart] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [themeFlip, setThemeFlip] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState("");
+  const [bubble, setBubble] = useState("");
+  const [boop, setBoop] = useState(false);
+  const [boopIdx, setBoopIdx] = useState(0);
+  const [sparks, setSparks] = useState(0);
+  const [eyeOffset, setEyeOffset] = useState({ dx: 0, dy: 0 });
+  const [historyRange, setHistoryRange] = useState<7 | 30>(30);
+  const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const [search, setSearch] = useState("");
+  const [catFilter, setCatFilter] = useState<"All" | Category>("All");
+  const [sortMode, setSortMode] = useState<SortMode>("time");
+
+  const tabTrackRef = useRef<HTMLDivElement>(null);
+  const tabPillRef = useRef<HTMLDivElement>(null);
+  const rangeRef = useRef<HTMLDivElement>(null);
+  const rangePillRef = useRef<HTMLDivElement>(null);
+  const themeSegRef = useRef<HTMLDivElement>(null);
+  const themePillRef = useRef<HTMLDivElement>(null);
+  const buddyRef = useRef<HTMLButtonElement>(null);
+  const toastTimer = useRef<number | null>(null);
+  const bubbleTimer = useRef<number | null>(null);
+
+  useSlidingPill(tabTrackRef, tabPillRef, view);
+  useSlidingPill(rangeRef, rangePillRef, `${view}-${historyRange}`);
+  useSlidingPill(themeSegRef, themePillRef, `${view}-${theme}`);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 1900);
   }, []);
 
-  async function toggleAutoLaunch() {
-    if (!desktopApi?.setAutoLaunch) return;
-    try {
-      const next = await desktopApi.setAutoLaunch(!autoLaunch);
-      setAutoLaunch(Boolean(next));
-    } catch {
-      // ignore IPC failure
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("st_theme", theme);
+  }, [theme]);
+
+  const fetchData = useCallback(async (withSpin = false) => {
+    if (withSpin) {
+      setSpinning(true);
+      window.setTimeout(() => setSpinning(false), 560);
     }
-  }
-
-  const [appCategories, setAppCategories] = useState<Record<string, AppCategory>>(() => {
     try {
-      const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, AppCategory>) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  function getCategory(appName: string): AppCategory {
-    return appCategories[appName] ?? defaultCategoryForApp(appName);
-  }
-
-  function setAppCategory(appName: string, category: AppCategory) {
-    setAppCategories((prev) => {
-      const next = { ...prev, [appName]: category };
-      try {
-        localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage failure
+      const [hRes, sRes, dRes] = await Promise.all([
+        fetch(`${API}/health`),
+        fetch(`${API}/stats`),
+        fetch(`${API}/stats/daily?days=30`),
+      ]);
+      setOnline(hRes.ok);
+      if (sRes.ok) setApps(normalizeStats(await sRes.json()).sort((a, b) => b.seconds - a.seconds));
+      if (dRes.ok) {
+        const norm = normalizeDaily(await dRes.json());
+        setDaily(norm);
+        if (norm.length > 0) setSelectedDayIdx((prev) => (prev >= norm.length || prev === 0 ? norm.length - 1 : prev));
       }
-      return next;
-    });
-  }
-
-  const appsList = stats?.applications ?? [];
-  const totalSecondsForCategories = appsList.reduce((sum, item) => sum + item.seconds, 0);
-  const categoryTotals = CATEGORIES.map((cat) => {
-    const secs = appsList
-      .filter((item) => getCategory(item.app_name) === cat)
-      .reduce((sum, item) => sum + item.seconds, 0);
-    return {
-      category: cat,
-      seconds: secs,
-      percent: totalSecondsForCategories > 0 ? Math.round((secs / totalSecondsForCategories) * 100) : 0,
-    };
-  });
-  const focusPercent = categoryTotals.find((c) => c.category === "Focus")?.percent ?? 0;
-
-  const dailyMap = new Map(daily.map((d) => [d.usage_date, d.total_seconds]));
-  const heatmapDays = Array.from({ length: 30 }, (_, idx) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (29 - idx));
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const secs = dailyMap.get(iso) ?? 0;
-    const ratio = limitSeconds > 0 ? secs / limitSeconds : 0;
-    return { date: iso, seconds: secs, level: secs === 0 ? 0 : ratio <= 0.4 ? 1 : ratio <= 0.8 ? 2 : ratio <= 1 ? 3 : 4 };
-  });
-
-  let goalStreak = 0;
-  for (let i = heatmapDays.length - 1; i >= 0; i--) {
-    const day = heatmapDays[i];
-    if (day.seconds > 0 && day.seconds <= limitSeconds) {
-      goalStreak++;
-    } else if (i < heatmapDays.length - 1) {
-      break;
+    } catch {
+      setOnline(false);
     }
-  }
-  const limitPercent =
-    limitSeconds > 0
-      ? Math.min((totalSeconds / limitSeconds) * 100, 100)
-      : 0;
+  }, []);
 
-  const chartData = useMemo(() => {
-    const today = new Date();
-    const byDate = new Map(
-      daily.map((item) => [item.usage_date, item.total_seconds])
-    );
+  useEffect(() => {
+    fetchData(false);
+    const id = window.setInterval(() => fetchData(false), 15000);
+    fetch(`${API}/limits`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.daily_limit_minutes === "number") {
+          const clamped = clampGoal(d.daily_limit_minutes);
+          setGoalMinutes(clamped);
+          localStorage.setItem("st_goal_minutes", String(clamped));
+        }
+      })
+      .catch(() => {});
+    window.electronAPI?.getAutoLaunch?.().then((v) => setAutoStart(Boolean(v))).catch(() => {});
+    return () => window.clearInterval(id);
+  }, [fetchData]);
 
-    return Array.from({ length: 7 }, (_, index) => {
-      const day = new Date(today);
-      day.setDate(today.getDate() - (6 - index));
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const el = buddyRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setEyeOffset({
+        dx: Math.max(-2.1, Math.min(2.1, (e.clientX - (r.left + r.width / 2)) / 140)),
+        dy: Math.max(-1.6, Math.min(1.6, (e.clientY - (r.top + r.height / 2)) / 140)),
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
 
-      const dateKey = [
-        day.getFullYear(),
-        String(day.getMonth() + 1).padStart(2, "0"),
-        String(day.getDate()).padStart(2, "0"),
-      ].join("-");
+  const toggleTheme = useCallback(() => {
+    setThemeFlip(true);
+    window.setTimeout(() => setThemeFlip(false), 380);
+    setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }, []);
 
-      const seconds = byDate.get(dateKey) ?? 0;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() ?? "";
+      if (tag === "input" || tag === "textarea" || tag === "select" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "1") setView("today");
+      else if (e.key === "2") setView("timeline");
+      else if (e.key === "3") setView("settings");
+      else if (e.key.toLowerCase() === "r") fetchData(true);
+      else if (e.key.toLowerCase() === "t") toggleTheme();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fetchData, toggleTheme]);
 
-      return {
-        date: dateKey,
-        day: formatDay(dateKey),
-        hours: Number((seconds / 3600).toFixed(2)),
-        display: formatDuration(seconds),
-      };
-    });
-  }, [daily]);
-
-  const weeklyTotal = daily.reduce(
-    (sum, item) => sum + item.total_seconds,
-    0
-  );
-  const averageDaily = weeklyTotal / 7;
-  const topApp = applications[0];
-  const light = theme === "light";
-
-  const chartText = light ? "#777469" : "#A09D92";
-  const chartGrid = light ? "#E7E2D5" : "#303030";
-  const chartLine = light ? "#000000" : "#FFFDF2";
-  const tooltipBg = light ? "#FFFDF2" : "#111111";
-  const tooltipBorder = light ? "#E7E2D5" : "#333333";
-
-  const displayDate = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-
-  const navigate = (page: Page) => {
-    setActiveNav(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const updateGoal = (minutes: number) => {
+    const clamped = clampGoal(minutes);
+    setGoalMinutes(clamped);
+    localStorage.setItem("st_goal_minutes", String(clamped));
+    fetch(`${API}/limits`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ daily_limit_minutes: clamped }),
+    }).catch(() => {});
   };
 
-  const renderChart = () => (
-    <article className="panel chart-panel">
-      <div className="panel-header">
-        <div>
-          <div className="panel-kicker">ACTIVITY OVERVIEW</div>
-          <h2>Your weekly rhythm</h2>
-          <p>Daily screen time over the last seven days</p>
-        </div>
-        <div className="chart-legend">
-          <span />
-          Screen time
-        </div>
-      </div>
+  const getCategory = useCallback((name: string): Category => catMap[name] ?? guessCategory(name), [catMap]);
 
-      <div className="chart-summary">
-        <div>
-          <strong>{formatDuration(weeklyTotal)}</strong>
-          <span>Total this week</span>
-        </div>
-        <div className="chart-summary-divider" />
-        <div>
-          <strong className="average-value">
-            {formatDuration(averageDaily)}
-          </strong>
-          <span>Daily average</span>
-        </div>
-      </div>
+  const setAppCategory = (name: string, cat: Category) => {
+    setCatMap((prev) => {
+      const next = { ...prev, [name]: cat };
+      localStorage.setItem("st_categories", JSON.stringify(next));
+      return next;
+    });
+    showToast(`${name} -> ${cat}`);
+  };
 
-      <div className="chart-container">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={chartData}
-            margin={{ top: 12, right: 8, left: -20, bottom: 0 }}
-          >
-            <defs>
-              <linearGradient
-                id="usageGradient"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  stopColor={chartLine}
-                  stopOpacity={0.16}
-                />
-                <stop
-                  offset="95%"
-                  stopColor={chartLine}
-                  stopOpacity={0}
-                />
-              </linearGradient>
-            </defs>
+  const cycleCategory = (name: string) => {
+    const cur = getCategory(name);
+    setAppCategory(name, CATEGORIES[(CATEGORIES.indexOf(cur) + 1) % CATEGORIES.length]);
+  };
 
-            <CartesianGrid
-              stroke={chartGrid}
-              strokeDasharray="3 5"
-              vertical={false}
-            />
+  const totalSeconds = useMemo(() => apps.reduce((s, a) => s + a.seconds, 0), [apps]);
+  const goalSeconds = goalMinutes * 60;
+  const ratio = goalSeconds > 0 ? totalSeconds / goalSeconds : 0;
+  const clampedRatio = Math.min(1, ratio);
+  const diffSeconds = goalSeconds - totalSeconds;
+  const topApp = apps[0];
 
-            <XAxis
-              dataKey="day"
-              tick={{ fill: chartText, fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-              dy={10}
-            />
+  const catTotals = useMemo(() => {
+    const totals: Record<Category, number> = { Focus: 0, Browsing: 0, Entertainment: 0, Other: 0 };
+    apps.forEach((a) => { totals[getCategory(a.name)] += a.seconds; });
+    return totals;
+  }, [apps, getCategory]);
 
-            <YAxis
-              tick={{ fill: chartText, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={(value: number) => `${value}h`}
-            />
+  const focusPct = totalSeconds > 0 ? Math.round((catTotals.Focus / totalSeconds) * 100) : 0;
 
-            <Tooltip
-              contentStyle={{
-                background: tooltipBg,
-                border: `1px solid ${tooltipBorder}`,
-                borderRadius: 10,
-                color: chartLine,
-                fontSize: 12,
-              }}
-              labelStyle={{ color: chartText, marginBottom: 4 }}
-              formatter={(_value, _name, item) => [
-                item.payload.display,
-                "Screen time",
-              ]}
-              labelFormatter={(_label, payload) =>
-                payload?.[0]?.payload?.date ?? ""
-              }
-            />
+  const streak = useMemo(() => {
+    let count = 0;
+    for (let i = daily.length - 1; i >= 0; i--) {
+      if (daily[i].seconds <= goalSeconds) count++;
+      else break;
+    }
+    return count;
+  }, [daily, goalSeconds]);
 
-            <Area
-              type="monotone"
-              dataKey="hours"
-              stroke={chartLine}
-              strokeWidth={2}
-              fill="url(#usageGradient)"
-              activeDot={{
-                r: 5,
-                fill: chartLine,
-                stroke: tooltipBg,
-                strokeWidth: 2,
-              }}
-              dot={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+  const filteredApps = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = apps.filter((a) => {
+      const cat = getCategory(a.name);
+      return (catFilter === "All" || cat === catFilter) && (!q || a.name.toLowerCase().includes(q) || cat.toLowerCase().includes(q));
+    });
+    if (sortMode === "name") return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sortMode === "category") return [...list].sort((a, b) => getCategory(a.name).localeCompare(getCategory(b.name)) || b.seconds - a.seconds);
+    return list;
+  }, [apps, catFilter, search, sortMode, getCategory]);
 
-      <div className="chart-note">
-        <span />
-        Data refreshes automatically every 10 seconds
-      </div>
-    </article>
-  );
+  const copySummary = () => {
+    const lines = [
+      `Screen Time (${fmtDur(totalSeconds)} / Goal ${fmtDur(goalSeconds)})`,
+      ...apps.map((a) => `- ${a.name}: ${fmtDur(a.seconds)} (${getCategory(a.name)})`),
+    ];
+    navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+      setCopied(true);
+      showToast("Summary copied");
+      window.setTimeout(() => setCopied(false), 1500);
+    }).catch(() => showToast("Could not copy"));
+  };
 
-  const renderApplications = (showAll = true) => (
-    <article className="panel apps-panel">
-      <div className="panel-header apps-header">
-        <div>
-          <div className="panel-kicker">APP BREAKDOWN</div>
-          <h2>{showAll ? "All applications" : "Where your time goes"}</h2>
-          <p>Applications ranked by today's recorded usage</p>
-        </div>
+  const handleBoop = () => {
+    setBoop(false);
+    setSparks((s) => s + 1);
+    window.requestAnimationFrame(() => setBoop(true));
+    window.setTimeout(() => setBoop(false), 540);
+    setBubble(BOOP_LINES[boopIdx % BOOP_LINES.length]);
+    setBoopIdx((i) => i + 1);
+    if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
+    bubbleTimer.current = window.setTimeout(() => setBubble(""), 1600);
+  };
 
-        {!showAll && (
-          <button
-            className="view-all"
-            onClick={() => navigate("Applications")}
-          >
-            View all <ArrowUpRight size={14} />
-          </button>
-        )}
-      </div>
+  const toggleAutoStart = async () => {
+    const next = !autoStart;
+    if (window.electronAPI?.setAutoLaunch) {
+      try {
+        const res = await window.electronAPI.setAutoLaunch(next);
+        setAutoStart(Boolean(res));
+        showToast(res ? "Auto-start enabled" : "Auto-start disabled");
+        return;
+      } catch {
+        showToast("Could not update auto-start");
+        return;
+      }
+    }
+    setAutoStart(next);
+    showToast(next ? "Auto-start enabled" : "Auto-start disabled");
+  };
 
-      {applications.length > 0 ? (
-        <div className="apps-list">
-          {(showAll ? applications : applications.slice(0, 5)).map((app) => {
-            const Icon = getAppIcon(app.app_name);
-            const percentage =
-              totalSeconds > 0
-                ? (app.seconds / totalSeconds) * 100
-                : 0;
-
-            return (
-              <div className="app-row" key={app.app_name}>
-                <div className="app-icon">
-                  <Icon size={18} />
-                </div>
-
-                <div className="app-info">
-                  <div className="app-name app-name-row">
-                    <span>{friendlyName(app.app_name)}</span>
-                    <button
-                      type="button"
-                      className={`inline-cat-pill cat-pill-${getCategory(app.app_name).toLowerCase()}`}
-                      title="Click to change category"
-                      onClick={() => {
-                        const cur = getCategory(app.app_name);
-                        const next = CATEGORIES[(CATEGORIES.indexOf(cur) + 1) % CATEGORIES.length];
-                        setAppCategory(app.app_name, next);
-                      }}
-                    >
-                      {getCategory(app.app_name)}
-                    </button>
-                  </div>
-                  <div className="app-bar-track">
-                    <div
-                      className="app-bar-fill"
-                      style={{ width: `${percentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="app-percentage">
-                  {Math.round(percentage)}%
-                </div>
-                <div className="app-duration">
-                  {formatDuration(app.seconds)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="empty-state">
-          <div className="empty-icon coffee-steam-wrap">
-            <svg className="coffee-steam-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path className="steam-wisp w1" d="M8 2c0 1.5 1.5 2 1.5 3.5" />
-              <path className="steam-wisp w2" d="M12 1.5c0 1.5 1.5 2 1.5 3.5" />
-              <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
-              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
-            </svg>
-          </div>
-          <strong>
-            {loading ? "Loading your activity..." : "Your activity starts here"}
-          </strong>
-          <p>
-            {error
-              ? "Start the Python backend, then refresh this page."
-              : "Use your PC while the tracker is running. Your application usage will appear here."}
-          </p>
-          {!loading && (
-            <button
-              className="empty-refresh"
-              onClick={() => void loadData(true)}
-            >
-              <RefreshCw size={14} />
-              Refresh activity
-            </button>
-          )}
-        </div>
-      )}
-
-      {applications.length > 0 && (
-        <div className="apps-footer">
-          <span>
-            <span className="footer-dot" />
-            Tracking {applications.length} application
-            {applications.length === 1 ? "" : "s"}
-          </span>
-          <span>Sorted by usage</span>
-        </div>
-      )}
-    </article>
-  );
-
-  const renderGoal = () => (
-    <article className="panel goal-panel">
-      <div className="panel-header">
-        <div>
-          <div className="panel-kicker">PERSONAL GOAL</div>
-          <h2>Daily balance</h2>
-          <p>Make your screen time count</p>
-        </div>
-        <div className="panel-heading-icon">
-          <Target size={19} />
-        </div>
-      </div>
-
-      <div className="goal-ring-wrap">
-        <svg
-          className="goal-ring"
-          viewBox="0 0 200 200"
-          role="img"
-          aria-label={`${Math.round(limitPercent)} percent of daily limit used`}
-        >
-          <defs>
-            <clipPath id="goalLiquidClip">
-              <circle cx="100" cy="100" r="68" />
-            </clipPath>
-          </defs>
-          <g clipPath="url(#goalLiquidClip)">
-            <rect
-              x="28"
-              y={168 - (Math.min(100, Math.max(0, limitPercent)) / 100) * 136}
-              width="144"
-              height="144"
-              className="goal-liquid-fill"
-            />
-          </g>
-          <circle cx="100" cy="100" r="78" className="ring-track" />
-          <circle
-            cx="100"
-            cy="100"
-            r="78"
-            className="ring-progress"
-            strokeDasharray={`${2 * Math.PI * 78}`}
-            strokeDashoffset={`${2 * Math.PI * 78 * (1 - limitPercent / 100)}`}
-          />
-        </svg>
-
-        <div className="ring-center">
-          <div className={`ring-icon ${error ? "" : "is-live"}`}>
-            <svg className="goal-clock-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <line className="goal-hand" x1="12" y1="12" x2="12" y2="7" />
-              <line x1="12" y1="12" x2="15" y2="14" />
-            </svg>
-          </div>
-          <strong>
-            {Math.round(limitPercent)}
-            <span>%</span>
-          </strong>
-          <span className="ring-caption">OF DAILY GOAL</span>
-        </div>
-      </div>
-
-      <div className="goal-details">
-        <div>
-          <span className="detail-dot" />
-          <span>Used today</span>
-          <strong>{formatDuration(totalSeconds)}</strong>
-        </div>
-        <div>
-          <span className="detail-dot muted-dot" />
-          <span>Daily goal</span>
-          <strong>{formatDuration(limitSeconds)}</strong>
-        </div>
-        <div className="goal-remaining">
-          <span>
-            {totalSeconds >= limitSeconds
-              ? "You've reached your goal"
-              : "Time remaining"}
-          </span>
-          <strong>
-            {formatDuration(Math.max(0, limitSeconds - totalSeconds))}
-          </strong>
-        </div>
-      </div>
-
-      <button className="goal-button" onClick={() => navigate("Settings")}>
-        Adjust daily goal <ArrowUpRight size={15} />
-      </button>
-    </article>
-  );
+  const buddyStroke = ratio > 1 ? "var(--cat-entertainment)" : "var(--cat-focus)";
+  const moodText = ratio > 1 ? "Rest eyes" : ratio >= 0.8 ? "Almost there" : ratio >= 0.45 ? "Cozy focus" : "Fresh start";
+  const maxAppSec = Math.max(apps[0]?.seconds ?? 1, 1);
+  const selectedDay = daily[selectedDayIdx] ?? daily[daily.length - 1];
+  const displayedDays = historyRange === 7 ? daily.slice(-7) : daily.slice(-30);
+  const dayOffset = daily.length - displayedDays.length;
+  const maxDaySec = Math.max(...displayedDays.map((d) => d.seconds), goalSeconds, 3600);
 
   return (
-    <div className="app-shell" data-theme={theme}>
-      <aside className="sidebar">
+    <div className="app-shell">
+      <header className="topbar">
         <div className="brand">
-          <div className="brand-icon" title="Screen Time">
-            <svg className="brand-clock" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <line className="clock-hour" x1="12" y1="12" x2="12" y2="8" />
-              <line className="clock-min" x1="12" y1="12" x2="15.5" y2="12" />
+          <div className="brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 1.8M5 4l2.5 2M19 4l-2.5 2" />
             </svg>
           </div>
-          <div>
-            <div className="brand-name">
-              screen<span>time</span>
-            </div>
-            <div className="brand-caption">PERSONAL ANALYTICS</div>
-          </div>
+          <span className="brand-label">Screen Time</span>
         </div>
-
-        <div className="side-label">WORKSPACE</div>
-
-        <nav className="navigation" aria-label="Main navigation">
-          <button
-            className={`nav-item nav-overview ${activeNav === "Overview" ? "active" : ""}`}
-            onClick={() => navigate("Overview")}
-            aria-current={activeNav === "Overview" ? "page" : undefined}
-          >
-            <LayoutDashboard size={18} />
-            <span>Overview</span>
-          </button>
-
-          <button
-            className={`nav-item nav-apps ${activeNav === "Applications" ? "active" : ""}`}
-            onClick={() => navigate("Applications")}
-            aria-current={activeNav === "Applications" ? "page" : undefined}
-          >
-            <AppWindow size={18} />
-            <span>Applications</span>
-          </button>
-
-          <button
-            className={`nav-item nav-insights ${activeNav === "Insights" ? "active" : ""}`}
-            onClick={() => navigate("Insights")}
-            aria-current={activeNav === "Insights" ? "page" : undefined}
-          >
-            <TrendingUp size={18} />
-            <span>Insights</span>
-          </button>
+        <nav className="tab-track" ref={tabTrackRef} aria-label="Primary views">
+          <div className="tab-indicator" ref={tabPillRef} aria-hidden="true" />
+          <button className="tab-btn" type="button" aria-current={view === "today" ? "page" : undefined} onClick={() => setView("today")}><span>Today</span><span className="tab-key">1</span></button>
+          <button className="tab-btn" type="button" aria-current={view === "timeline" ? "page" : undefined} onClick={() => setView("timeline")}><span>Timeline &amp; Apps</span><span className="tab-key">2</span></button>
+          <button className="tab-btn" type="button" aria-current={view === "settings" ? "page" : undefined} onClick={() => setView("settings")}><span>Settings</span><span className="tab-key">3</span></button>
         </nav>
-
-        <div className="side-label tools-label">PREFERENCES</div>
-
-        <button
-          className={`nav-item nav-settings ${activeNav === "Settings" ? "active" : ""}`}
-          onClick={() => navigate("Settings")}
-          aria-current={activeNav === "Settings" ? "page" : undefined}
-        >
-          <Settings2 size={18} />
-          <span>Settings</span>
-        </button>
-
-        <div className="sidebar-spacer" />
-
-        <div className="privacy-card">
-          <div className="privacy-icon">
-            <ShieldCheck size={18} />
-          </div>
-          <div className="privacy-title">Your data, your PC.</div>
-          <p>Usage data is stored locally on your computer.</p>
-          <div className="privacy-status">
-            <span />
-            LOCAL TRACKING
-          </div>
+        <div className="top-actions">
+          <span className={`status-pill ${online ? "" : "offline"}`}><span className="status-dot" /><span className="status-text">{online ? "Active" : "Offline"}</span></span>
+          <button className={`icon-btn ${spinning ? "spinning" : ""}`} type="button" onClick={() => fetchData(true)} aria-label="Refresh data" title="Refresh (R)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+          </button>
+          <button className="icon-btn" type="button" onClick={toggleTheme} aria-label="Toggle theme" title="Toggle theme (T)">
+            <span className={`theme-icon-wrap ${themeFlip ? "flip" : ""}`}>
+              {theme === "dark" ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" /></svg>
+              )}
+            </span>
+          </button>
         </div>
-      </aside>
+      </header>
 
-      <main className="main-content">
-        <header className="topbar">
-          <div className="breadcrumb"><strong>{activeNav}</strong></div>
-
-          <div className="topbar-actions">
-            <div className={`pulse-pill ${error ? "is-offline" : ""}`} title="127.0.0.1:8000">
-              <svg className="pulse-svg" width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
-                <polyline className="pulse-line" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" points="1,7 6,7 9,2 12,12 15,4 18,7 25,7" />
-              </svg>
-              <span>{error ? "OFFLINE" : "TRACKER ACTIVE"}</span>
-            </div>
-
-            <button
-              type="button"
-              className={`bulb-toggle ${light ? "is-light" : "is-dark"}`}
-              onClick={toggleTheme}
-              aria-label={`Switch to ${light ? "dark" : "light"} mode`}
-              title={light ? "Switch to dark mode" : "Switch to light mode"}
-            >
-              <span className="bulb-cord" aria-hidden="true" />
-              <span className="bulb-svg-wrap" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 18h6" />
-                  <path d="M10 22h4" />
-                  <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" fill={light ? "none" : "rgba(253, 224, 71, 0.35)"} />
-                </svg>
-              </span>
-            </button>
-
-            <button
-              className={`icon-button windup-refresh ${refreshing ? "spinning" : ""}`}
-              aria-label="Refresh statistics"
-              title="Refresh statistics"
-              onClick={() => void loadData(true)}
-              disabled={refreshing}
-            >
-              <RefreshCw size={16} />
-            </button>
-
-            <button
-              className="settings-button fader-btn"
-              onClick={() => navigate("Settings")}
-            >
-              <svg className="fader-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <line x1="4" y1="8" x2="20" y2="8" />
-                <circle className="fader-knob-1" cx="9" cy="8" r="2.5" fill="currentColor" />
-                <line x1="4" y1="16" x2="20" y2="16" />
-                <circle className="fader-knob-2" cx="15" cy="16" r="2.5" fill="currentColor" />
-              </svg>
-              Settings
-            </button>
-          </div>
-        </header>
-
-        <div className="page-content">
-          {error && (
-            <div className="error-banner" role="alert">
-              <span className="error-indicator" />
-              <div>
-                <strong>Backend connection unavailable</strong>
-                <p>{error}</p>
+      <div className="viewport">
+        {view === "today" && (
+          <section className="pane" aria-label="Today">
+            <div className="today-hero-card">
+              <div className="hero-row">
+                <div className="hero-primary">
+                  <div className="companion-wrap">
+                    <div className={`speech-bubble ${bubble ? "show" : ""}`}>{bubble}</div>
+                    {sparks > 0 && (
+                      <div key={sparks} className="spark-burst" aria-hidden="true">
+                        <svg width="10" height="10" viewBox="0 0 12 12" className="spark-p" style={{ "--tx": "-26px", "--ty": "-22px" } as React.CSSProperties}><path d="M6 10.5C2.5 8 1 6 1 4a2.5 2.5 0 0 1 5-1 2.5 2.5 0 0 1 5 1c0 2-1.5 4-5 6.5z" fill="var(--blush)" /></svg>
+                        <svg width="10" height="10" viewBox="0 0 12 12" className="spark-p" style={{ "--tx": "22px", "--ty": "-24px" } as React.CSSProperties}><path d="M6 0l1.6 4.4L12 6l-4.4 1.6L6 12l-1.6-4.4L0 6l4.4-1.6z" fill="var(--cat-focus)" /></svg>
+                      </div>
+                    )}
+                    <button ref={buddyRef} className={`companion-btn ${boop ? "boop" : ""}`} type="button" onClick={handleBoop} aria-label="Desk buddy">
+                      <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                        <path d="M10.5 10.5L13 5.5l4 4.5" fill="var(--surface)" stroke={buddyStroke} strokeWidth="1.6" strokeLinejoin="round" />
+                        <path d="M31.5 10.5L29 5.5l-4 4.5" fill="var(--surface)" stroke={buddyStroke} strokeWidth="1.6" strokeLinejoin="round" />
+                        <rect x="6" y="9" width="30" height="27" rx="12" fill="var(--surface)" stroke={buddyStroke} strokeWidth="1.7" />
+                        <ellipse className="companion-blush" cx="12" cy="25" rx="3" ry="1.8" fill="var(--blush)" opacity="0.38" />
+                        <ellipse className="companion-blush" cx="30" cy="25" rx="3" ry="1.8" fill="var(--blush)" opacity="0.38" />
+                        <g transform={`translate(${eyeOffset.dx.toFixed(2)}, ${eyeOffset.dy.toFixed(2)})`}>
+                          {ratio > 1 ? (
+                            <><path className="eye-blink" d="M12.5 20.5c1.4-1.6 3.6-1.6 5 0" stroke="var(--text)" strokeWidth="2" strokeLinecap="round" /><path className="eye-blink eye-blink-r" d="M24.5 20.5c1.4-1.6 3.6-1.6 5 0" stroke="var(--text)" strokeWidth="2" strokeLinecap="round" /></>
+                          ) : (
+                            <><g className="eye-blink"><circle cx="15" cy="20" r="2.3" fill="var(--text)" /><circle cx="15.8" cy="19.2" r="0.7" fill="var(--surface)" /></g><g className="eye-blink eye-blink-r"><circle cx="27" cy="20" r="2.3" fill="var(--text)" /><circle cx="27.8" cy="19.2" r="0.7" fill="var(--surface)" /></g></>
+                          )}
+                        </g>
+                        {ratio > 1 ? (
+                          <><ellipse cx="21" cy="27.6" rx="2.1" ry="1.4" stroke={buddyStroke} strokeWidth="1.6" /><text x="31" y="10" fill={buddyStroke} fontFamily="var(--font-mono)" fontSize="8" fontWeight="700" className="zzz">z</text></>
+                        ) : (
+                          <path d="M16.8 27.2c1.2 1.4 2.7 2.1 4.2 2.1s3-.7 4.2-2.1" stroke={buddyStroke} strokeWidth="2" strokeLinecap="round" />
+                        )}
+                      </svg>
+                    </button>
+                  </div>
+                  <div>
+                    <div className="hero-meta-top">
+                      <span>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span>
+                      <span className="mood-tag">{moodText}</span>
+                    </div>
+                    <div className="hero-num">{fmtDur(totalSeconds)}</div>
+                    <div className="hero-goal-inline">
+                      <span className="mono">of {fmtDur(goalSeconds)} goal · {diffSeconds >= 0 ? `${fmtDur(diffSeconds)} remaining` : `${fmtDur(-diffSeconds)} over`}</span>
+                      <span className="mini-step-group">
+                        <button className="mini-step" type="button" onClick={() => updateGoal(goalMinutes - 15)}>−</button>
+                        <button className="mini-step" type="button" onClick={() => updateGoal(goalMinutes + 15)}>+</button>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="hero-stats-group">
+                  <div className="h-stat"><span className="h-stat-k">Focus share</span><span className="h-stat-v">{focusPct}%</span><span className="h-stat-s mono">{fmtDur(catTotals.Focus)}</span></div>
+                  <div className="h-stat"><span className="h-stat-k">Top app</span><span className="h-stat-v" style={{ fontFamily: "var(--font-sans)", fontSize: "15px" }}>{topApp?.name ?? "—"}</span><span className="h-stat-s mono">{topApp ? fmtDur(topApp.seconds) : "0m"}</span></div>
+                </div>
               </div>
-              <button onClick={() => void loadData(true)}>Try again</button>
+              <div className="goal-bar-wrap">
+                <div className="goal-bar-track">
+                  <span className="goal-tick" style={{ left: "25%" }} /><span className="goal-tick" style={{ left: "50%" }} /><span className="goal-tick" style={{ left: "75%" }} />
+                  <div className={`goal-bar-fill ${ratio > 1 ? "over" : ""}`} style={{ transform: `scaleX(${clampedRatio})` }} />
+                </div>
+                <div className={`goal-rider ${ratio > 1 ? "over" : ""}`} style={{ left: `${clampedRatio * 100}%` }} />
+              </div>
             </div>
-          )}
 
-          {activeNav === "Overview" && (
-            <>
-              <section className="welcome-row">
-                <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-mark">✳</span>
-                    YOUR DIGITAL WELLNESS
-                  </div>
-                  <h1>
-                    Your time, <span>in focus.</span>
-                  </h1>
-                  <p className="welcome-subtitle">
-                    A clearer picture of how you spend your time on your PC.
-                  </p>
-                  <div className="date-line">
-                    <Clock3 size={14} />
-                    {displayDate}
-                  </div>
-                </div>
-              </section>
-              <section className="kpi-strip" aria-label="Today's statistics">
-                <button type="button" className="kpi-item" onClick={() => navigate("Insights")}>
-                  <div className="kpi-head">
-                    <span>TODAY</span>
-                    <span className="kpi-arrow">↗</span>
-                  </div>
-                  <div className="kpi-val">{loading && !stats ? "—" : formatDuration(totalSeconds)}</div>
-                  <div className="kpi-spark" aria-hidden="true">
-                    {chartData.map((d) => {
-                      const maxH = Math.max(0.5, ...chartData.map((x) => x.hours));
-                      const pct = Math.max(12, Math.round((d.hours / maxH) * 100));
-                      return <span key={d.date} className="kpi-spark-bar" style={{ height: `${pct}%` }} />;
-                    })}
-                  </div>
-                  <div className="kpi-sub">Avg {formatDuration(averageDaily)}/day</div>
-                </button>
-
-                <button type="button" className="kpi-item" onClick={() => navigate("Applications")}>
-                  <div className="kpi-head">
-                    <span>MONITORED</span>
-                    <span className="kpi-arrow">↗</span>
-                  </div>
-                  <div className="kpi-val">{loading && !stats ? "—" : applications.length}</div>
-                  <div className="kpi-dots" aria-hidden="true">
-                    {applications.slice(0, 6).map((a) => (
-                      <span key={a.app_name} className={`kpi-app-dot cat-${getCategory(a.app_name).toLowerCase()}`} title={friendlyName(a.app_name)} />
-                    ))}
-                  </div>
-                  <div className="kpi-sub">Active apps today</div>
-                </button>
-
-                <div
-                  className="kpi-item kpi-interactive"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate("Settings")}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") navigate("Settings"); }}
-                >
-                  <div className="kpi-head">
-                    <span>DAILY GOAL</span>
-                    <div className="kpi-quick-step" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" aria-label="Decrease goal 15m" onClick={() => changeGoal(Math.max(15, limitMinutes - 15))}>−</button>
-                      <button type="button" aria-label="Increase goal 15m" onClick={() => changeGoal(Math.min(1440, limitMinutes + 15))}>+</button>
-                    </div>
-                  </div>
-                  <div className="kpi-val">{Math.round(limitPercent)}%</div>
-                  <div className="kpi-bar">
-                    <div className="kpi-bar-fill" style={{ width: `${Math.min(100, limitPercent)}%` }} />
-                  </div>
-                  <div className="kpi-sub">
-                    {totalSeconds >= limitSeconds
-                      ? "Goal reached"
-                      : `${formatDuration(limitSeconds - totalSeconds)} left of ${formatDuration(limitSeconds)}`}
-                  </div>
-                </div>
-
-                <button type="button" className="kpi-item" onClick={() => navigate("Applications")}>
-                  <div className="kpi-head">
-                    <span>TOP APP</span>
-                    <span className="kpi-arrow">↗</span>
-                  </div>
-                  <div className="kpi-val">{topApp ? friendlyName(topApp.app_name) : "—"}</div>
-                  <div className="kpi-sub">
-                    {topApp
-                      ? `${formatDuration(topApp.seconds)} · ${totalSeconds > 0 ? Math.round((topApp.seconds / totalSeconds) * 100) : 0}% share`
-                      : "No usage yet"}
-                  </div>
-                </button>
-              </section>
-
-              <section className="content-grid">
-                {renderChart()}
-                {renderGoal()}
-              </section>
-
-              {renderApplications(false)}
-            </>
-          )}
-
-          {activeNav === "Applications" && (
-            <section className="page-section">
-              <section className="welcome-row">
-                <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-mark">✳</span>
-                    YOUR SOFTWARE
-                  </div>
-                  <h1>
-                    Your <span>applications.</span>
-                  </h1>
-                  <p className="welcome-subtitle">
-                    See which applications take up your time today.
-                  </p>
-                </div>
-              </section>
-
-              <section className="stats-grid">
-                <article className="stat-card featured-stat">
-                  <div className="stat-top">
-                    <div className="stat-icon"><Clock3 size={19} /></div>
-                    <span className="stat-tag">TODAY</span>
-                  </div>
-                  <div className="stat-label">Total screen time</div>
-                  <div className="stat-value">{formatDuration(totalSeconds)}</div>
-                </article>
-
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon"><AppWindow size={19} /></div>
-                    <span className="stat-neutral">TRACKED</span>
-                  </div>
-                  <div className="stat-label">Applications used</div>
-                  <div className="stat-value">{applications.length}</div>
-                </article>
-              </section>
-
-              {renderApplications(true)}
-            </section>
-          )}
-
-          {activeNav === "Insights" && (
-            <section className="page-section">
-              <section className="welcome-row">
-                <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-mark">✳</span>
-                    YOUR USAGE PATTERNS
-                  </div>
-                  <h1>
-                    Small habits, <span>big picture.</span>
-                  </h1>
-                  <p className="welcome-subtitle">
-                    A weekly summary based on your recorded screen time.
-                  </p>
-                </div>
-              </section>
-
-              <section className="insights-banner">
-                <div className="insights-mark">✳</div>
-                <div>
-                  <strong>Your weekly snapshot</strong>
-                  <p>
-                    You've tracked {formatDuration(weeklyTotal)} over the last
-                    seven days, averaging {formatDuration(averageDaily)} per day.
-                  </p>
-                </div>
-              </section>
-
-              <section className="stats-grid">
-                <article className="stat-card featured-stat">
-                  <div className="stat-top">
-                    <div className="stat-icon"><Clock3 size={19} /></div>
-                    <span className="stat-tag">7 DAYS</span>
-                  </div>
-                  <div className="stat-label">Weekly screen time</div>
-                  <div className="stat-value">{formatDuration(weeklyTotal)}</div>
-                  <div className="stat-foot">Total recorded this week</div>
-                </article>
-
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon"><Activity size={19} /></div>
-                    <span className="stat-neutral">AVERAGE</span>
-                  </div>
-                  <div className="stat-label">Daily average</div>
-                  <div className="stat-value">{formatDuration(averageDaily)}</div>
-                  <div className="stat-foot">Weekly total divided by seven days</div>
-                </article>
-
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon"><Target size={19} /></div>
-                    <span className="stat-neutral">TODAY</span>
-                  </div>
-                  <div className="stat-label">Daily goal used</div>
-                  <div className="stat-value">
-                    {Math.round(limitPercent)}<span className="value-unit">%</span>
-                  </div>
-                  <div className="stat-foot">
-                    {formatDuration(Math.max(0, limitSeconds - totalSeconds))} remaining
-                  </div>
-                </article>
-
-                <article className="stat-card">
-                  <div className="stat-top">
-                    <div className="stat-icon"><AppWindow size={19} /></div>
-                    <span className="stat-neutral">TOP APP</span>
-                  </div>
-                  <div className="stat-label">Most-used application today</div>
-                  <div className="stat-value top-app-value">
-                    {topApp ? friendlyName(topApp.app_name) : "—"}
-                  </div>
-                  <div className="stat-foot">
-                    {topApp ? formatDuration(topApp.seconds) : "No usage recorded yet"}
-                  </div>
-                </article>
-              </section>
-
+            <div className="today-grid">
               <section className="panel">
-                <div className="panel-header">
-                  <div>
-                    <div className="panel-kicker">30-DAY CONSISTENCY</div>
-                    <h2>{goalStreak} day goal streak</h2>
-                    <p>Days under your {formatDuration(limitSeconds)} daily limit over the last 30 days.</p>
+                <div className="panel-head">
+                  <div><h2 className="panel-title">Category split</h2><span className="panel-meta">Today&apos;s balance across tracked apps</span></div>
+                  <div className="legend">
+                    {CATEGORIES.map((c) => <span key={c} className="leg-item"><span className={`dot ${c === "Entertainment" ? "dot-diamond" : ""}`} style={{ background: CAT_COLOR[c] }} />{c}</span>)}
                   </div>
                 </div>
-                <div className="heatmap-grid" role="list" aria-label="30 day screen time heatmap">
-                  {heatmapDays.map((d) => (
-                    <div
-                      key={d.date}
-                      role="listitem"
-                      className={`heatmap-cell lvl-${d.level}`}
-                      title={`${d.date} · ${formatDuration(d.seconds)}`}
-                    />
+                <div className="stacked-bar">
+                  {CATEGORIES.filter((c) => catTotals[c] > 0).map((c) => <div key={c} className="stacked-seg" style={{ flexGrow: catTotals[c], background: CAT_COLOR[c] }} />)}
+                </div>
+                <div className="split-grid">
+                  {CATEGORIES.map((c) => (
+                    <div key={c} className="split-item">
+                      <span className="leg-item" style={{ fontSize: "11.5px", color: "var(--text-muted)" }}><span className="dot" style={{ background: CAT_COLOR[c] }} />{c}</span>
+                      <span className="mono" style={{ fontSize: "14.5px", fontWeight: 600 }}>{fmtDur(catTotals[c])}</span>
+                      <span className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>{totalSeconds > 0 ? Math.round((catTotals[c] / totalSeconds) * 100) : 0}%</span>
+                    </div>
                   ))}
                 </div>
               </section>
-
               <section className="panel">
-                <div className="panel-header">
-                  <div>
-                    <div className="panel-kicker">FOCUS &amp; CATEGORIES</div>
-                    <h2>Focus score: {focusPercent}%</h2>
-                    <p>Tag apps below to separate deep work from browsing and entertainment.</p>
+                <div className="panel-head">
+                  <div><h2 className="panel-title">Apps today</h2><span className="panel-meta">Click a pill to reclassify</span></div>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <button className={`btn ${copied ? "copied" : ""}`} type="button" onClick={copySummary}>{copied ? "Copied" : "Copy"}</button>
+                    <button className="btn btn-ghost" type="button" onClick={() => setView("timeline")}>All</button>
                   </div>
                 </div>
-
-                <div className="category-grid">
-                  {categoryTotals.map((item) => (
-                    <div key={item.category} className="category-stat">
-                      <div className="category-stat-top">
-                        <strong>{item.category}</strong>
-                        <span>{formatDuration(item.seconds)} ({item.percent}%)</span>
+                <div className="app-list">
+                  {apps.length === 0 ? (
+                    <div className="empty-state">{online ? "No activity recorded yet today." : "Waiting for local Python tracker on port 8000."}</div>
+                  ) : apps.slice(0, 7).map((a) => {
+                    const cat = getCategory(a.name);
+                    return (
+                      <div key={a.name} className="app-row">
+                        <div className="app-id"><span className="app-glyph">{a.name.slice(0, 1).toUpperCase()}</span><span className="app-name">{a.name}</span></div>
+                        <button className="cat-pill" data-cat={cat} type="button" onClick={() => cycleCategory(a.name)}><span className="dot" style={{ background: CAT_COLOR[cat], width: 6, height: 6 }} />{cat}</button>
+                        <div className="bar-track"><div className="bar-fill" style={{ background: CAT_COLOR[cat], transform: `scaleX(${Math.max(0.03, a.seconds / maxAppSec)})` }} /></div>
+                        <span className="app-dur">{fmtDur(a.seconds)}</span>
                       </div>
-                      <div className="category-bar">
-                        <div className={`category-fill cat-${item.category.toLowerCase()}`} style={{ width: `${item.percent}%` }} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
-
-                {appsList.length > 0 && (
-                  <div className="app-category-list">
-                    {appsList.slice(0, 8).map((app) => (
-                      <div key={app.app_name} className="app-category-row">
-                        <span>{friendlyName(app.app_name)} · {formatDuration(app.seconds)}</span>
-                        <select
-                          aria-label={`Category for ${app.app_name}`}
-                          value={getCategory(app.app_name)}
-                          onChange={(e) => setAppCategory(app.app_name, e.target.value as AppCategory)}
-                        >
-                          {CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat}>{cat}</option>
-                          ))}
-                        </select>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </section>
+            </div>
+          </section>
+        )}
 
-              {renderChart()}
-              {renderApplications(false)}
+        {view === "timeline" && (
+          <section className="pane" aria-label="Timeline and Applications">
+            <section className="panel">
+              <div className="panel-head">
+                <div><h2 className="panel-title">Consistency</h2><span className="panel-meta mono">{streak}-day streak under goal</span></div>
+                <div className="range-switch" ref={rangeRef}>
+                  <div className="range-pill" ref={rangePillRef} />
+                  <button className="range-btn" type="button" aria-pressed={historyRange === 30} onClick={() => setHistoryRange(30)}>30 days</button>
+                  <button className="range-btn" type="button" aria-pressed={historyRange === 7} onClick={() => setHistoryRange(7)}>7 days</button>
+                </div>
+              </div>
+              {displayedDays.length === 0 ? (
+                <div className="empty-state">Daily history will appear once tracked days are recorded.</div>
+              ) : historyRange === 30 ? (
+                <div className="heatmap-grid">
+                  {displayedDays.map((d, i) => {
+                    const realIdx = dayOffset + i;
+                    const r = goalSeconds > 0 ? d.seconds / goalSeconds : 0;
+                    const lvl = r > 1 ? "over" : r > 0.85 ? "3" : r > 0.55 ? "2" : r > 0.1 ? "1" : "0";
+                    return <button key={d.date} className="heat-cell" type="button" data-level={lvl} aria-pressed={realIdx === selectedDayIdx} onClick={() => setSelectedDayIdx(realIdx)}>{formatShortDate(d.date).split(" ").pop()}</button>;
+                  })}
+                </div>
+              ) : (
+                <div className="seven-grid">
+                  {displayedDays.map((d, i) => {
+                    const realIdx = dayOffset + i;
+                    const h = Math.max(8, Math.round((d.seconds / maxDaySec) * 94));
+                    return (
+                      <button key={d.date} className="seven-col" type="button" aria-pressed={realIdx === selectedDayIdx} onClick={() => setSelectedDayIdx(realIdx)}>
+                        <div className="seven-bar-wrap"><div className="seven-bar" style={{ height: h, background: d.seconds > goalSeconds ? "var(--cat-entertainment)" : "var(--cat-focus)" }} /></div>
+                        <span className="mono" style={{ fontSize: "10.5px", color: "var(--text-2)" }}>{formatWeekday(d.date)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {selectedDay && (
+                <div className="inspector">
+                  <div className="insp-left"><span className="insp-title">{formatShortDate(selectedDay.date)}</span><span className="insp-sub">{fmtDur(selectedDay.seconds)}</span></div>
+                  <div className="insp-chips">
+                    <span className="mini-chip">{selectedDay.seconds <= goalSeconds ? "Under goal" : `${fmtDur(selectedDay.seconds - goalSeconds)} over`}</span>
+                    {selectedDay.topApp && <span className="mini-chip">Top: <strong>{selectedDay.topApp}</strong></span>}
+                  </div>
+                </div>
+              )}
             </section>
-          )}
-
-          {activeNav === "Settings" && (
-            <section className="page-section">
-              <section className="welcome-row">
-                <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-mark">✳</span>
-                    MAKE IT YOURS
-                  </div>
-                  <h1>
-                    Your <span>settings.</span>
-                  </h1>
-                  <p className="welcome-subtitle">
-                    Customize your dashboard and daily screen-time goal.
-                  </p>
+            <section className="panel">
+              <div className="toolbar">
+                <input className="search-input" type="search" placeholder="Filter applications..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                <div className="filter-chips">{(["All", ...CATEGORIES] as const).map((f) => <button key={f} className="chip" type="button" aria-pressed={catFilter === f} onClick={() => setCatFilter(f)}>{f}</button>)}</div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select className="select-ctrl" value={sortMode} onChange={(e) => setSortMode(e.target.value as SortMode)}>
+                    <option value="time">Most time</option><option value="name">Name A–Z</option><option value="category">Category</option>
+                  </select>
+                  <button className="btn" type="button" onClick={copySummary}>Copy summary</button>
                 </div>
-              </section>
-
-              <section className="panel settings-page-panel">
-                <div className="panel-header">
-                  <div>
-                    <div className="panel-kicker">DAILY ROUTINE</div>
-                    <h2>Screen-time goal</h2>
-                    <p>Set a daily limit that works for you.</p>
+              </div>
+              <div className="app-list">
+                <div className="table-row table-head"><span>Application</span><span>Category</span><span className="col-share" style={{ textAlign: "right" }}>Share</span><span style={{ textAlign: "right" }}>Duration</span></div>
+                {filteredApps.length === 0 ? <div className="empty-state">No applications match your filter.</div> : filteredApps.map((a) => (
+                  <div key={a.name} className="table-row">
+                    <div className="app-id"><span className="app-glyph">{a.name.slice(0, 1).toUpperCase()}</span><span className="app-name">{a.name}</span></div>
+                    <select className="select-ctrl" value={getCategory(a.name)} onChange={(e) => setAppCategory(a.name, e.target.value as Category)}>{CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                    <span className="mono col-share" style={{ textAlign: "right", fontSize: "12px", color: "var(--text-muted)" }}>{totalSeconds > 0 ? Math.round((a.seconds / totalSeconds) * 100) : 0}%</span>
+                    <span className="app-dur">{fmtDur(a.seconds)}</span>
                   </div>
-                  <div className="panel-heading-icon">
-                    <Target size={19} />
-                  </div>
-                </div>
-
-                <div className="settings-option">
-                  <div>
-                    <strong>Daily screen-time limit</strong>
-                    <p>Your dashboard progress updates when you change this value.</p>
-                  </div>
-                                    <div className="goal-stepper">
-                    <button
-                      type="button"
-                      className="step-btn"
-                      aria-label="Decrease daily limit by 15 minutes"
-                      onClick={() => changeGoal(Math.max(15, limitMinutes - 15))}
-                    >
-                      −
-                    </button>
-                    <div className="goal-input-group">
-                      <input
-                        type="number"
-                        min={0}
-                        max={24}
-                        aria-label="Daily goal hours"
-                        value={Math.floor(limitMinutes / 60)}
-                        onChange={(e) => {
-                          const h = Math.max(0, Math.min(24, Number(e.target.value) || 0));
-                          const m = limitMinutes % 60;
-                          changeGoal(Math.max(15, h * 60 + m));
-                        }}
-                      />
-                      <span>h</span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={59}
-                        step={5}
-                        aria-label="Daily goal minutes"
-                        value={limitMinutes % 60}
-                        onChange={(e) => {
-                          const h = Math.floor(limitMinutes / 60);
-                          const m = Math.max(0, Math.min(59, Number(e.target.value) || 0));
-                          changeGoal(Math.max(15, h * 60 + m));
-                        }}
-                      />
-                      <span>m</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="step-btn"
-                      aria-label="Increase daily limit by 15 minutes"
-                      onClick={() => changeGoal(Math.min(1440, limitMinutes + 15))}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                <div className="settings-option">
-                  <div>
-                    <strong>Today's progress</strong>
-                    <p>
-                      {formatDuration(totalSeconds)} used out of{" "}
-                      {formatDuration(limitSeconds)}.
-                    </p>
-                  </div>
-                  <strong>{Math.round(limitPercent)}%</strong>
-                </div>
-              </section>
-
-              <section className="panel settings-page-panel">
-                <div className="panel-header">
-                  <div>
-                    <div className="panel-kicker">STARTUP &amp; SYSTEM</div>
-                    <h2>Background launch</h2>
-                    <p>Start the Screen Time Tracker tray app automatically when you sign in.</p>
-                  </div>
-                </div>
-
-                <div className="settings-option">
-                  <div>
-                    <strong>Start automatically at login</strong>
-                    <p>
-                      {autoLaunchSupported
-                        ? "Runs quietly in your system tray without opening a browser."
-                        : "Available in the packaged desktop app (.exe / .dmg)."}
-                    </p>
-                  </div>
-                                                      <button
-                    type="button"
-                    className={`startup-action-btn ${autoLaunch ? "is-on" : ""}`}
-                    disabled={!autoLaunchSupported}
-                    onClick={() => void toggleAutoLaunch()}
-                  >
-                    {autoLaunch ? "Disable auto-start" : "Enable auto-start"}
-                  </button>
-                </div>
-              </section>
-
-              <section className="panel settings-page-panel">
-                <div className="panel-header">
-                  <div>
-                    <div className="panel-kicker">APPEARANCE</div>
-                    <h2>Make yourself comfortable</h2>
-                    <p>Choose the look you prefer for your dashboard.</p>
-                  </div>
-                  <div className="panel-heading-icon">
-                    {light ? <Sun size={19} /> : <Moon size={19} />}
-                  </div>
-                </div>
-
-                <div className="settings-option">
-                  <div>
-                    <strong>{light ? "Light mode" : "Dark mode"}</strong>
-                    <p>
-                      {light
-                        ? "Cream background with crisp black text."
-                        : "A darker background for a quieter look."}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="settings-button"
-                    onClick={toggleTheme}
-                  >
-                    {light ? <Moon size={16} /> : <Sun size={16} />}
-                    Switch to {light ? "dark" : "light"}
-                  </button>
-                </div>
-              </section>
-
-              <section className="panel settings-page-panel">
-                <div className="panel-header">
-                  <div>
-                    <div className="panel-kicker">TRACKER STATUS</div>
-                    <h2>Your local activity</h2>
-                    <p>Data is requested from the Python backend on your PC.</p>
-                  </div>
-                  <div className="panel-heading-icon">
-                    <ShieldCheck size={19} />
-                  </div>
-                </div>
-
-                <div className="settings-option">
-                  <div>
-                    <strong>Backend connection</strong>
-                    <p>
-                      {error
-                        ? "The dashboard cannot currently reach the backend."
-                        : lastUpdated
-                          ? `Last successful update: ${lastUpdated.toLocaleTimeString()}`
-                          : "Waiting for the first successful update."}
-                    </p>
-                  </div>
-                  <button
-                    className="settings-button"
-                    onClick={() => void loadData(true)}
-                    disabled={refreshing}
-                  >
-                    <RefreshCw size={16} />
-                    {refreshing ? "Refreshing..." : "Test connection"}
-                  </button>
-                </div>
-              </section>
+                ))}
+              </div>
             </section>
-          )}
+          </section>
+        )}
 
-          <footer className="page-footer">
-            <div className="footer-brand">
-              <Activity size={14} />
-              screentime <span>v1.0</span>
-            </div>
-            <div className="footer-status">
-              <span />
-              Local tracking enabled
-            </div>
-            <div className="last-updated">
-              {lastUpdated
-                ? `Updated ${lastUpdated.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}`
-                : "Waiting for tracker"}
-            </div>
-          </footer>
-        </div>
-      </main>
+        {view === "settings" && (
+          <section className="pane" aria-label="Settings">
+            <section className="panel" style={{ padding: "2px 20px" }}>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <div className="setting-title">Daily goal</div>
+                  <div className="setting-desc">Scrub or type any limit from 15 minutes to 24 hours. Saves to your local database.</div>
+                  <div className="preset-row">{[180, 240, 300, 360, 480].map((p) => <button key={p} className="chip" type="button" aria-pressed={goalMinutes === p} onClick={() => updateGoal(p)}>{p / 60}h</button>)}</div>
+                </div>
+                <div className="goal-controls">
+                  <div className="stepper">
+                    <button className="step-btn" type="button" onClick={() => updateGoal(goalMinutes - 15)}>−</button>
+                    <label className="num-field"><input className="num-input" type="number" min={0} max={24} value={Math.floor(goalMinutes / 60)} onChange={(e) => updateGoal((Number(e.target.value) || 0) * 60 + (goalMinutes % 60))} /><span>h</span></label>
+                    <label className="num-field"><input className="num-input" type="number" min={0} max={59} value={goalMinutes % 60} onChange={(e) => updateGoal(Math.floor(goalMinutes / 60) * 60 + (Number(e.target.value) || 0))} /><span>m</span></label>
+                    <button className="step-btn" type="button" onClick={() => updateGoal(goalMinutes + 15)}>+</button>
+                  </div>
+                  <input className="goal-slider" type="range" min={15} max={720} step={15} value={Math.min(720, goalMinutes)} onChange={(e) => updateGoal(Number(e.target.value))} />
+                </div>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info"><div className="setting-title">Auto-start at login</div><div className="setting-desc">{autoStart ? "Enabled. Screen Time will launch automatically when you sign in." : "Disabled. Start Screen Time automatically when you sign in."}</div></div>
+                <button className="btn" type="button" onClick={toggleAutoStart}>{autoStart ? "Disable auto-start" : "Enable auto-start"}</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info"><div className="setting-title">Appearance</div><div className="setting-desc">Warm ceramic dark mode by default, or switch to the soft linen light surface.</div></div>
+                <div className="theme-seg" ref={themeSegRef}>
+                  <div className="theme-pill" ref={themePillRef} />
+                  <button className="theme-btn" type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>Dark</button>
+                  <button className="theme-btn" type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>Light</button>
+                </div>
+              </div>
+            </section>
+            <section className="panel">
+              <div className="panel-head"><h2 className="panel-title">Keyboard shortcuts</h2></div>
+              <div className="shortcut-grid">
+                <div className="shortcut-item"><span>Today</span><span className="kbd">1</span></div>
+                <div className="shortcut-item"><span>Timeline &amp; Apps</span><span className="kbd">2</span></div>
+                <div className="shortcut-item"><span>Settings</span><span className="kbd">3</span></div>
+                <div className="shortcut-item"><span>Refresh</span><span className="kbd">R</span></div>
+                <div className="shortcut-item"><span>Toggle theme</span><span className="kbd">T</span></div>
+              </div>
+            </section>
+          </section>
+        )}
+      </div>
+      <div className={`toast ${toast ? "visible" : ""}`} role="status" aria-live="polite">{toast}</div>
     </div>
   );
 }
 
-export default App;
