@@ -1,4 +1,4 @@
 ﻿User-agent: *
 Allow: /
 
-Sitemap: https://abhijeetmhaske295-blip.github.io/screentime-app/sitemap.xml
+Sitemap: https://getscreentime.vercel.app/sitemap.xml
