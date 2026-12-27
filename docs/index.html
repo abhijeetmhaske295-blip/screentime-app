@@ -1,0 +1,3117 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Time for Windows — Private PC Usage Tracker</title>
+  <meta name="description" content="Track time spent on Windows apps with a free, open-source screen-time tracker. Explore hourly activity, set daily goals, and build healthier computer habits with local-first privacy.">
+  <meta name="theme-color" content="#1b1a18">
+  <link rel="canonical" href="https://abhijeetmhaske295-blip.github.io/screentime-app/">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Screen Time for Windows — Private PC Usage Tracker">
+  <meta property="og:description" content="A gentler, local-first Windows app for hourly activity bars, daily goals, streaks, and a calm clock companion. Free and open source.">
+  <meta property="og:url" content="https://abhijeetmhaske295-blip.github.io/screentime-app/">
+  <meta property="og:site_name" content="Screen Time">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Screen Time for Windows — Private PC Usage Tracker">
+  <meta name="twitter:description" content="Free, open-source Windows screen-time tracker with local SQLite storage, hourly charts, and a cute clock buddy.">
+
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='10' fill='%231b1a18'/%3E%3Cpath d='M10.5 10.5L13 5.5l4 4.5' fill='%23262421' stroke='%2386b07c' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M31.5 10.5L29 5.5l-4 4.5' fill='%23262421' stroke='%2386b07c' stroke-width='2' stroke-linejoin='round'/%3E%3Crect x='6' y='9' width='30' height='27' rx='12' fill='%23262421' stroke='%2386b07c' stroke-width='2.1'/%3E%3Ccircle cx='15' cy='20' r='2.3' fill='%23f2eee7'/%3E%3Ccircle cx='27' cy='20' r='2.3' fill='%23f2eee7'/%3E%3Cpath d='M17.5 27.2c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5' stroke='%2386b07c' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+
+  <!-- Fonts: optimized display=swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Structured Data (verified facts only, no invented ratings/reviews) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Screen Time",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "ProductivityApplication",
+        "description": "A free, open-source Windows screen-time tracker with local SQLite storage, hourly usage charts, daily goals, streaks, and a friendly clock companion.",
+        "url": "https://abhijeetmhaske295-blip.github.io/screentime-app/",
+        "downloadUrl": "https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest",
+        "codeRepository": "https://github.com/abhijeetmhaske295-blip/screentime-app",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Where is my screen-time data stored?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Usage statistics, hourly records, and daily goal settings are stored locally in a SQLite database on your Windows PC. The desktop tracker talks only to a local backend running on 127.0.0.1:8000."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Screen Time ever connect to the internet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tracking and storage work locally on your PC without an account or cloud sync server. The packaged app includes an updater check against GitHub Releases so you can see when a new version is available."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Windows versions are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Screen Time is built for 64-bit Windows 10 and Windows 11."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Windows SmartScreen show a warning on install?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because this open-source build is not yet signed with a commercial code-signing certificate, Windows SmartScreen may display an unrecognized app prompt. You can inspect the source code on GitHub, then choose More info and Run anyway if you trust the build."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      /* Exact Screen Time .exe Warm Ceramic Palette — Dark (default) */
+      --bg: #1b1a18;
+      --bg-elev: #201f1c;
+      --surface: #262421;
+      --surface-2: #302d29;
+      --surface-hover: #383530;
+      --text: #f2eee7;
+      --text-2: rgba(242, 238, 231, 0.72);
+      --text-muted: rgba(242, 238, 231, 0.46);
+      --border: rgba(242, 238, 231, 0.085);
+      --border-strong: rgba(242, 238, 231, 0.16);
+      --highlight: rgba(255, 250, 240, 0.045);
+
+      --sage: #86b07c;
+      --sage-deep: #86b07c;
+      --sage-soft: rgba(134, 176, 124, 0.16);
+      --forest: #f2eee7;
+      --forest-hover: #e5dfd5;
+      --terracotta: #d4a363;
+      --terracotta-deep: #d4a363;
+      --terracotta-soft: rgba(212, 163, 99, 0.17);
+      --lavender: #7a9ec2;
+      --lavender-deep: #7a9ec2;
+      --lavender-soft: rgba(122, 158, 194, 0.16);
+      --other: #a19b90;
+      --other-soft: rgba(161, 155, 144, 0.16);
+      --blush: #d98e7c;
+
+      --accent-bg: #f2eee7;
+      --accent-ink: #1b1a18;
+
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.24);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.34);
+      --shadow-lg: 0 24px 54px rgba(0, 0, 0, 0.44);
+
+      --r-sm: 8px;
+      --r-md: 11px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+
+      --font-display: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.32, 1.20, 0.45, 1);
+    }
+
+    [data-theme="light"] {
+      /* Exact Screen Time .exe Light Theme */
+      --bg: #e6e0d6;
+      --bg-elev: #efeae2;
+      --surface: #f8f5f0;
+      --surface-2: #e7e1d7;
+      --surface-hover: #dcd5c9;
+      --text: #221f1b;
+      --text-2: rgba(34, 31, 27, 0.72);
+      --text-muted: rgba(34, 31, 27, 0.48);
+      --border: rgba(34, 31, 27, 0.09);
+      --border-strong: rgba(34, 31, 27, 0.18);
+      --highlight: rgba(255, 255, 255, 0.72);
+
+      --sage: #4f7546;
+      --sage-deep: #4f7546;
+      --sage-soft: rgba(79, 117, 70, 0.13);
+      --forest: #221f1b;
+      --forest-hover: #3a352f;
+      --terracotta: #a36f2e;
+      --terracotta-deep: #a36f2e;
+      --terracotta-soft: rgba(163, 111, 46, 0.14);
+      --lavender: #44678a;
+      --lavender-deep: #44678a;
+      --lavender-soft: rgba(68, 103, 138, 0.13);
+      --other: #706b62;
+      --other-soft: rgba(112, 107, 98, 0.13);
+      --blush: #c9725e;
+
+      --accent-bg: #221f1b;
+      --accent-ink: #f8f5f0;
+
+      --shadow-sm: 0 2px 6px rgba(34, 31, 27, 0.06);
+      --shadow-md: 0 10px 26px rgba(34, 31, 27, 0.09);
+      --shadow-lg: 0 22px 48px rgba(34, 31, 27, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      overflow-x: clip;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(242, 238, 231, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 280ms var(--ease-out), color 280ms var(--ease-out);
+    }
+
+    [data-theme="light"] body {
+      background-image: radial-gradient(rgba(34, 31, 27, 0.055) 1px, transparent 1px);
+    }
+
+    a { color: inherit; }
+    button { font-family: inherit; cursor: pointer; }
+    code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    :focus-visible {
+      outline: 2px solid var(--sage-deep);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -60px;
+      left: 16px;
+      z-index: 200;
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+      padding: 10px 16px;
+      border-radius: var(--r-sm);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .skip-link:focus { top: 12px; }
+
+    /* Scroll hairline */
+    .scroll-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--sage);
+      transform-origin: left center;
+      transform: scaleX(0);
+      z-index: 120;
+      pointer-events: none;
+    }
+
+    /* Container */
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--forest);
+      color: #FFFCF6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: transform 240ms var(--ease-spring);
+    }
+    [data-theme="dark"] .brand-mark {
+      background: var(--sage);
+      color: #1D211E;
+    }
+    .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-link {
+      padding: 7px 12px;
+      border-radius: var(--r-sm);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+    .nav-link:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      transition: transform 180ms var(--ease-spring), background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+    }
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .icon-btn:active { transform: scale(0.95); }
+
+    .nav-dl-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-sm);
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 180ms var(--ease-spring), opacity 180ms var(--ease-out);
+    }
+    .nav-dl-mini:hover { transform: translateY(-1px); opacity: 0.94; }
+    .nav-dl-mini:active { transform: scale(0.97); }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    /* Mobile nav drawer */
+    .mobile-drawer {
+      display: none;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px 18px;
+      box-shadow: var(--shadow-md);
+    }
+    .mobile-drawer.open {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      animation: drawerSlide 220ms var(--ease-out);
+    }
+    .mobile-drawer a {
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .mobile-drawer a:hover { background: var(--surface-2); }
+    @keyframes drawerSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Buttons */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      height: 48px;
+      padding: 0 22px;
+      border-radius: var(--r-md);
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-sm);
+      transition: transform 200ms var(--ease-spring), box-shadow 200ms var(--ease-out), opacity 180ms var(--ease-out);
+      will-change: transform;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-primary:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      transition: transform 200ms var(--ease-spring), background-color 180ms var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    /* Hero Section */
+    .hero {
+      padding: 64px 0 56px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 48px;
+      align-items: center;
+    }
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      animation: heroEnter 520ms var(--ease-out) both;
+    }
+    @keyframes heroEnter {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .release-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      box-shadow: var(--shadow-sm);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: var(--r-pill);
+      background: var(--sage-deep);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(2.35rem, 4.4vw, 3.65rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      max-width: 14ch;
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--text-2);
+      max-width: 48ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .play-tip {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .play-tip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--terracotta);
+    }
+
+    /* Hero Art-Directed Preview Card + Buddy */
+    .hero-visual {
+      position: relative;
+      animation: heroEnter 620ms 80ms var(--ease-out) both;
+    }
+    .desk-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+    }
+    .desk-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .buddy-stage {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+    .buddy-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      position: relative;
+      flex-shrink: 0;
+      transition: transform 240ms var(--ease-spring), border-color 180ms var(--ease-out);
+      animation: buddyFloat 3.6s ease-in-out infinite;
+    }
+    .buddy-btn:hover {
+      border-color: var(--border-strong);
+      transform: scale(1.06);
+    }
+    .buddy-btn.hop {
+      animation: buddyHop 480ms var(--ease-spring);
+    }
+    .buddy-btn.excited {
+      transform: translateY(-4px) scale(1.08) rotate(-3deg);
+    }
+    @keyframes buddyFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes buddyHop {
+      0% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-14px) scale(0.94, 1.08) rotate(-5deg); }
+      65% { transform: translateY(0) scale(1.08, 0.92) rotate(3deg); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    .buddy-eyes-blink {
+      transform-origin: 21px 22px;
+      animation: buddyBlink 4.8s infinite;
+    }
+    @keyframes buddyBlink {
+      0%, 46%, 50%, 100% { transform: scaleY(1); }
+      48% { transform: scaleY(0.12); }
+    }
+    .speech-bubble {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 10px);
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: var(--forest);
+      color: #FFFCF6;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(6px) scale(0.94);
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      transition: opacity 200ms var(--ease-out), transform 240ms var(--ease-spring);
+      z-index: 5;
+    }
+    [data-theme="dark"] .speech-bubble {
+      background: var(--sage);
+      color: #1D211E;
+    }
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .desk-greeting strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .desk-greeting span {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .sample-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: var(--r-pill);
+      background: var(--lavender-soft);
+      color: var(--lavender-deep);
+    }
+
+    .desk-metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .desk-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 12px;
+    }
+    .desk-stat-k {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .desk-stat-v {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .desk-mini-bars {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 88px;
+      padding: 12px 10px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+    }
+    .desk-mini-bar {
+      width: 100%;
+      border-radius: 6px 6px 4px 4px;
+      background: var(--sage);
+      transform-origin: bottom;
+      animation: barRise 700ms var(--ease-spring) both;
+      transition: transform 200ms var(--ease-spring);
+    }
+    .desk-mini-bar:nth-child(2n) { background: var(--lavender); }
+    .desk-mini-bar:nth-child(3n) { background: var(--terracotta); }
+    .desk-mini-bar:hover { transform: scaleY(1.08); }
+    @keyframes barRise {
+      from { transform: scaleY(0.15); opacity: 0.4; }
+      to { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Decorative subtle stationery note card tucked behind hero */
+    .note-badge {
+      position: absolute;
+      right: -12px;
+      bottom: -16px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-md);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .note-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--terracotta);
+    }
+
+    /* Section spacing & headings */
+    .section {
+      padding: 68px 0;
+    }
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 34px;
+    }
+    .section-head.center {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+    h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .section-sub {
+      font-size: 16px;
+      color: var(--text-2);
+    }
+
+    /* Reveal on scroll */
+    .reveal {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out);
+    }
+    .reveal.in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Interactive 3-Tab Dashboard Preview */
+    .demo-controls-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .mood-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+    }
+    .mood-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: var(--r-sm);
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 180ms var(--ease-spring);
+    }
+    .mood-btn:hover { background: var(--surface-2); color: var(--text); }
+    .mood-btn[aria-pressed="true"] {
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+    }
+
+    .app-frame {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+    .app-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .tab-track {
+      position: relative;
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+    .tab-pill {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      border-radius: 6px;
+      background: var(--accent-bg);
+      transition: transform 280ms var(--ease-spring), width 280ms var(--ease-spring);
+      pointer-events: none;
+    }
+    .p-tab {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      transition: color 180ms var(--ease-out);
+      white-space: nowrap;
+    }
+    .p-tab[aria-selected="true"] {
+      color: var(--accent-ink);
+    }
+
+    .app-body {
+      padding: 22px;
+    }
+    .app-pane {
+      display: none;
+    }
+    .app-pane.active {
+      display: block;
+      animation: paneFade 240ms var(--ease-out);
+    }
+    @keyframes paneFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .hero-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .mini-buddy {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      transition: transform 200ms var(--ease-spring);
+    }
+    .mini-buddy:hover { transform: scale(1.08) rotate(-4deg); }
+    .p-total {
+      font-family: var(--font-display);
+      font-size: 32px;
+      line-height: 1.1;
+      font-weight: 600;
+    }
+    .p-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .step-mini {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+    }
+    .step-mini:hover { background: var(--surface-2); }
+    .p-stats-box {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .p-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      min-width: 112px;
+    }
+    .p-stat-k { display: block; font-size: 11.5px; color: var(--text-muted); }
+    .p-stat-v { font-size: 17px; font-weight: 700; font-family: var(--font-mono); }
+
+    .goal-wrap {
+      position: relative;
+      margin-top: 16px;
+      height: 12px;
+      display: flex;
+      align-items: center;
+    }
+    .goal-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .goal-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: var(--r-pill);
+      background: var(--sage);
+      transform-origin: left center;
+      transition: transform 360ms var(--ease-spring), background-color 240ms var(--ease-out);
+    }
+    .goal-dot {
+      position: absolute;
+      left: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 3px solid var(--forest);
+      transform: translateX(-7px);
+      transition: transform 360ms var(--ease-spring), border-color 240ms var(--ease-out);
+      pointer-events: none;
+    }
+    [data-theme="dark"] .goal-dot { border-color: var(--sage); }
+
+    .today-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    .p-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 16px 18px;
+    }
+    .p-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .p-title { font-weight: 700; font-size: 14.5px; }
+    .p-meta { font-size: 12.5px; color: var(--text-muted); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+    .leg { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+
+    .mini-strip {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 8px;
+      height: 152px;
+      align-items: end;
+      padding: 8px 4px 0;
+    }
+    .h-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+    .h-stack {
+      width: 100%;
+      max-width: 24px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+      border-radius: 6px;
+      transition: transform 200ms var(--ease-spring);
+    }
+    .h-col:hover .h-stack,
+    .h-col[aria-pressed="true"] .h-stack {
+      transform: translateY(-4px);
+    }
+    .h-seg {
+      width: 100%;
+      min-height: 12px;
+      border-radius: 5px;
+      transition: height 280ms var(--ease-spring), background-color 220ms var(--ease-out);
+    }
+    .h-col[aria-pressed="true"] {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .inspector {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-2);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .app-row {
+      display: grid;
+      grid-template-columns: minmax(90px, 1fr) auto 52px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .app-row:last-child { border-bottom: 0; }
+    .app-name { font-weight: 600; }
+    .cat-pill {
+      border: 1px solid transparent;
+      border-radius: var(--r-pill);
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: transform 180ms var(--ease-spring), background-color 180ms var(--ease-out);
+    }
+    .cat-pill:hover { transform: scale(1.06); }
+    .cat-pill:active { transform: scale(0.94); }
+    .cat-focus { background: var(--sage-soft); color: var(--sage-deep); }
+    .cat-browsing { background: var(--lavender-soft); color: var(--lavender-deep); }
+    .cat-entertainment { background: var(--terracotta-soft); color: var(--terracotta-deep); }
+    .cat-other { background: var(--other-soft); color: var(--text-2); }
+
+    /* Timeline & Settings */
+    .range-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 2px;
+    }
+    .range-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .range-btn[aria-pressed="true"] {
+      background: var(--accent-bg);
+      color: var(--accent-ink);
+    }
+    .heatmap {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .hm-cell {
+      aspect-ratio: 1;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      transition: transform 180ms var(--ease-spring), border-color 180ms var(--ease-out);
+    }
+    .hm-cell:hover, .hm-cell[aria-pressed="true"] {
+      transform: scale(1.08);
+      border-color: var(--text);
+    }
+    .bars-7 {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      height: 140px;
+      align-items: end;
+      margin-top: 12px;
+    }
+    .b7-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+      border: 0;
+      background: transparent;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+    .b7-bar {
+      width: 100%;
+      max-width: 36px;
+      border-radius: 7px 7px 4px 4px;
+      background: var(--sage);
+      transition: height 280ms var(--ease-spring), transform 180ms var(--ease-spring);
+    }
+    .b7-col:hover .b7-bar, .b7-col[aria-pressed="true"] .b7-bar {
+      transform: translateY(-3px);
+    }
+    .stacked-bar {
+      display: flex;
+      height: 18px;
+      border-radius: var(--r-pill);
+      overflow: hidden;
+      gap: 2px;
+      background: var(--surface-2);
+      margin-top: 12px;
+    }
+    .stacked-seg { height: 100%; transition: width 300ms var(--ease-spring); }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: 0; }
+    .goal-slider {
+      width: 210px;
+      accent-color: var(--forest);
+    }
+
+    /* Editorial Bento / Feature Showcase (varied rhythm) */
+    .features-editorial {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 240ms var(--ease-spring), box-shadow 240ms var(--ease-out), border-color 200ms var(--ease-out);
+    }
+    .feat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+    .feat-wide { grid-column: span 7; }
+    .feat-narrow { grid-column: span 5; }
+    .feat-half { grid-column: span 6; }
+    .f-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--sage-soft);
+      color: var(--sage-deep);
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+    }
+    .f-icon.terra { background: var(--terracotta-soft); color: var(--terracotta-deep); }
+    .f-icon.lav { background: var(--lavender-soft); color: var(--lavender-deep); }
+    .feat-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 8px;
+    }
+    .feat-card p {
+      font-size: 14.5px;
+      color: var(--text-2);
+    }
+
+    /* How it works band */
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .how-step {
+      padding: 24px;
+      border-top: 2px solid var(--border-strong);
+      background: transparent;
+    }
+    .how-num {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--sage-deep);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .how-step h3 { font-size: 17px; margin-bottom: 6px; }
+    .how-step p { font-size: 14.5px; color: var(--text-2); }
+
+    /* Privacy Architecture Split */
+    .privacy-band {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 36px;
+      align-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .privacy-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .privacy-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14.5px;
+      color: var(--text-2);
+    }
+    .check-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      color: var(--sage-deep);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .arch-diagram {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .arch-node {
+      padding: 12px 14px;
+      border-radius: var(--r-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .arch-node span {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .arch-arrow {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Companion & Theme Showcase */
+    .companion-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .mood-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 20px;
+      text-align: center;
+      transition: transform 220ms var(--ease-spring), border-color 180ms var(--ease-out);
+    }
+    .mood-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+    }
+    .mood-card svg { margin: 0 auto 10px; display: block; }
+    .mood-card strong { display: block; font-size: 14.5px; margin-bottom: 4px; }
+    .mood-card span { font-size: 12.5px; color: var(--text-muted); }
+
+    /* Install + Release Notes Split */
+    .split-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    .install-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 20px 0;
+    }
+    .step-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-row strong { display: block; font-size: 14.5px; }
+    .step-row span { font-size: 13.5px; color: var(--text-2); }
+
+    .smartscreen-note {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--bg);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .smartscreen-note summary {
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .smartscreen-note p { margin-top: 8px; }
+
+    .release-notes-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--r-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--text-2);
+      white-space: pre-wrap;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    /* Walkthrough cards */
+    .walk-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .walk-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      transition: transform 220ms var(--ease-spring), box-shadow 220ms var(--ease-out);
+    }
+    .walk-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .walk-art {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 20px;
+      height: 150px;
+      display: grid;
+      place-items: center;
+    }
+    .walk-body { padding: 16px 18px; }
+    .walk-body h3 { font-size: 15px; margin-bottom: 4px; }
+    .walk-body p { font-size: 13.5px; color: var(--text-2); }
+
+    /* FAQ Accordion */
+    .faq-list {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 16px 20px;
+    }
+    .faq-item summary {
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--text-muted);
+      transition: transform 200ms var(--ease-out);
+    }
+    .faq-item[open] summary::after { transform: rotate(45deg); }
+    .faq-item p {
+      margin-top: 10px;
+      font-size: 14.5px;
+      color: var(--text-2);
+    }
+
+    /* Final CTA */
+    .final-cta {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-lg);
+      padding: 52px 28px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .final-cta h2 { max-width: 18ch; margin: 0 auto 10px; }
+    .final-cta p { color: var(--text-2); max-width: 46ch; margin: 0 auto 24px; }
+    .final-cta .cta-row { justify-content: center; }
+
+    /* Footer */
+    footer {
+      margin-top: 48px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+    }
+    .footer-links a, .footer-links button {
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      text-decoration: none;
+      font-size: 13.5px;
+      padding: 0;
+    }
+    .footer-links a:hover, .footer-links button:hover { color: var(--text); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      background: var(--forest);
+      color: #FFFCF6;
+      padding: 10px 16px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+      transition: opacity 200ms var(--ease-out), transform 240ms var(--ease-spring);
+      z-index: 150;
+    }
+    [data-theme="dark"] .toast { background: var(--sage); color: #1D211E; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+
+    /* Exact .exe app demo chrome helpers */
+    .exe-active-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      color: var(--sage);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .exe-active-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--sage);
+    }
+    .exe-strip {
+      display: grid;
+      grid-template-columns: repeat(18, minmax(0, 1fr));
+      gap: 5px;
+      height: 162px;
+      align-items: end;
+      padding: 10px 4px 4px;
+    }
+    .exe-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      padding: 4px 2px;
+      border-radius: 7px;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-family: var(--font-mono);
+      transition: background-color 160ms var(--ease-out);
+    }
+    .exe-col[aria-pressed="true"] {
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .exe-col:hover {
+      background: var(--surface-2);
+    }
+    .exe-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+      align-items: center;
+    }
+    .exe-seg {
+      width: 100%;
+      min-height: 12px;
+      border-radius: 4px;
+      transition: height 260ms var(--ease-spring), background-color 200ms var(--ease-out);
+    }
+    .exe-inspector-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    .exe-app-row {
+      display: grid;
+      grid-template-columns: 26px minmax(88px, 1.15fr) auto minmax(54px, 0.85fr) 52px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .exe-app-row:last-child { border-bottom: 0; }
+    .exe-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-2);
+      text-transform: uppercase;
+    }
+    .exe-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .exe-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 280ms var(--ease-spring), background-color 200ms var(--ease-out);
+    }
+    .exe-cat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    .exe-goal-wrap {
+      position: relative;
+      margin-top: 16px;
+      height: 12px;
+      display: flex;
+      align-items: center;
+    }
+    .exe-goal-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      position: relative;
+    }
+    .exe-goal-ticks {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      pointer-events: none;
+    }
+    .exe-goal-ticks span { border-right: 1px solid rgba(0, 0, 0, 0.25); }
+    .exe-goal-ticks span:last-child { border-right: 0; }
+    @media (max-width: 780px) {
+      .exe-strip { grid-template-columns: repeat(9, minmax(0, 1fr)); height: auto; min-height: 162px; }
+      .exe-app-row { grid-template-columns: 26px minmax(80px, 1fr) auto 50px; }
+      .exe-bar-track { display: none; }
+    }
+
+    /* Gentle kinetic hover text */
+    .k-word { display: inline-block; white-space: nowrap; }
+    .k-char {
+      display: inline-block;
+      transform-origin: 50% 82%;
+      transition: transform 240ms var(--ease-spring), color 180ms var(--ease-out);
+      will-change: transform;
+    }
+    .k-char.k-pop {
+      transform: translate3d(0, var(--ky, -7px), 0) rotate(var(--kr, 8deg)) scale(var(--ks, 1.14));
+      color: var(--kc, var(--sage-deep));
+    }
+
+    /* Subtle blank-space ceramic animal spawner */
+    .critter-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 35;
+    }
+    .critter-spawn {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -46px;
+      pointer-events: auto;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      animation: critterPopIn 440ms var(--ease-spring) forwards;
+    }
+    .critter-spawn.is-leaving {
+      animation: critterPopOut 320ms var(--ease-out) forwards;
+    }
+    .critter-spawn.is-happy .critter-inner {
+      animation: buddyHop 440ms var(--ease-spring);
+    }
+    .critter-inner {
+      width: 58px;
+      height: 58px;
+      animation: buddyFloat 3s ease-in-out infinite;
+    }
+    .critter-spawn svg {
+      width: 56px;
+      height: 56px;
+      filter: drop-shadow(0 8px 14px rgba(37, 42, 38, 0.16));
+      transition: transform 180ms var(--ease-spring);
+    }
+    .critter-spawn:hover svg { transform: scale(1.1) rotate(-4deg); }
+    .critter-bubble {
+      position: absolute;
+      bottom: calc(100% + 2px);
+      left: 50%;
+      transform: translate(-50%, 6px) scale(0.88);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      box-shadow: var(--shadow-sm);
+      transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-spring);
+    }
+    .critter-bubble.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    .critter-ring {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+      margin-top: -7px;
+      border-radius: 999px;
+      border: 2px solid var(--sage);
+      pointer-events: none;
+      animation: ringExpand 520ms var(--ease-out) forwards;
+    }
+    @keyframes critterPopIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.25) rotate(-12deg); }
+      70% { opacity: 1; transform: translateY(-5px) scale(1.12) rotate(4deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    @keyframes critterPopOut {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0; transform: translateY(-10px) scale(0.35); }
+    }
+    @keyframes ringExpand {
+      from { opacity: 0.8; transform: scale(0.4); }
+      to { opacity: 0; transform: scale(4); }
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding: 44px 0 36px; gap: 36px; }
+      .today-grid, .privacy-band, .split-two { grid-template-columns: 1fr; }
+      .feat-wide, .feat-narrow, .feat-half { grid-column: span 12; }
+      .how-grid, .walk-grid { grid-template-columns: 1fr; }
+      .companion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .heatmap { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    /* Mobile-only PC link helper (hidden on desktop) */
+    .mobile-pc-note {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .mobile-pc-actions {
+      display: inline-flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mobile-pc-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .mobile-pc-btn:active { transform: scale(0.96); }
+
+    @media (max-width: 720px) {
+      .mobile-pc-note { display: flex; }
+      .nav-links, .nav-dl-mini { display: none; }
+      .menu-toggle { display: grid; }
+      .mini-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); height: auto; min-height: 152px; row-gap: 14px; }
+      .note-badge { position: static; margin-top: 12px; display: inline-flex; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+      .k-char.k-pop { transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
+
+  <!-- 1. Navigation -->
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Screen Time home">
+        <span class="brand-mark" style="background:var(--surface);color:var(--text);border:1px solid var(--border-strong);" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4l2.5 2M19 4l-2.5 2"></path>
+            <circle cx="12" cy="13" r="7.5"></circle>
+            <path d="M12 9.5V13l2.4 1.6"></path>
+          </svg>
+        </span>
+        <span class="k-split">Screen Time</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="#demo">Live demo</a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#privacy">Privacy</a>
+        <a class="nav-link" href="#install">Install</a>
+        <a class="nav-link" href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
+          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+        </button>
+        <a class="nav-dl-mini" id="navDownloadBtn" href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest" target="_blank" rel="noopener noreferrer">Download</a>
+        <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
+      <a href="#demo">Live demo</a>
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest" target="_blank" rel="noopener noreferrer">Download for Windows</a>
+    </nav>
+  </header>
+
+  <main class="wrap" id="main">
+    <!-- 2. Hero -->
+    <section class="hero" id="top" aria-labelledby="heroHeading">
+      <div class="hero-copy">
+        <span class="release-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="mono" id="versionBadge">Latest release</span>
+          <span aria-hidden="true">·</span>
+          <span>Windows 10/11 (64-bit)</span>
+        </span>
+
+        <h1 id="heroHeading" class="k-split">A gentler way to understand your screen time.</h1>
+
+        <p class="hero-sub">A calm, local-first screen-time tracker for Windows with hourly activity bars, daily goals, and a cute clock companion—stored in a local SQLite file on your PC.</p>
+
+        <div class="cta-row">
+          <a class="btn-primary" id="downloadBtn" href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest" target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 21h14"></path>
+            </svg>
+            <span id="downloadLabel">Download for Windows</span>
+          </a>
+          <a class="btn-secondary" href="#demo">Explore the live demo</a>
+        </div>
+
+        <div class="mobile-pc-note" role="note">
+          <span>Windows app — send this link to your PC</span>
+          <div class="mobile-pc-actions">
+            <button class="mobile-pc-btn" id="mobileCopyBtn" type="button">Copy link</button>
+            <button class="mobile-pc-btn" id="mobileShareBtn" type="button">Share</button>
+          </div>
+        </div>
+
+        <div class="trust-row">
+          <span class="trust-item">Free &amp; open source</span>
+          <span class="trust-item" aria-hidden="true">·</span>
+          <span class="trust-item">Local SQLite storage</span>
+          <span class="trust-item" aria-hidden="true">·</span>
+          <span class="trust-item" id="assetMeta">Direct GitHub Release installer</span>
+        </div>
+
+        <span class="play-tip">
+          <span class="play-tip-dot" aria-hidden="true"></span>
+          <span>Click the clock buddy, hover titles, or tap blank space for a tiny animal friend.</span>
+        </span>
+      </div>
+
+      <div class="hero-visual">
+        <div class="desk-card" aria-label="Sample preview of Screen Time app">
+          <div class="desk-card-top">
+            <div class="buddy-stage">
+              <div class="speech-bubble" id="speechBubble" role="status" aria-live="polite"></div>
+              <button class="buddy-btn" id="heroBuddyBtn" type="button" aria-label="Clock buddy — click to say hi">
+                <svg id="heroBuddySvg" width="48" height="48" viewBox="0 0 42 42" fill="none" aria-hidden="true"></svg>
+              </button>
+              <div class="desk-greeting">
+                <strong id="heroBuddyTitle">Cozy focus</strong>
+                <span id="heroBuddyHint">Click me or move your cursor</span>
+              </div>
+            </div>
+            <span class="sample-chip">Demo data</span>
+          </div>
+
+          <div class="desk-metric-row">
+            <div class="desk-stat">
+              <span class="desk-stat-k">Today</span>
+              <span class="desk-stat-v" id="heroStatTotal">4h 12m</span>
+            </div>
+            <div class="desk-stat">
+              <span class="desk-stat-k">Focus</span>
+              <span class="desk-stat-v" id="heroStatFocus">42%</span>
+            </div>
+            <div class="desk-stat">
+              <span class="desk-stat-k">Streak</span>
+              <span class="desk-stat-v" id="heroStatStreak">5 days</span>
+            </div>
+          </div>
+
+          <div class="desk-mini-bars" aria-hidden="true">
+            <div class="desk-mini-bar" style="height:36%;animation-delay:60ms"></div>
+            <div class="desk-mini-bar" style="height:68%;animation-delay:110ms"></div>
+            <div class="desk-mini-bar" style="height:82%;animation-delay:160ms"></div>
+            <div class="desk-mini-bar" style="height:54%;animation-delay:210ms"></div>
+            <div class="desk-mini-bar" style="height:72%;animation-delay:260ms"></div>
+            <div class="desk-mini-bar" style="height:90%;animation-delay:310ms"></div>
+            <div class="desk-mini-bar" style="height:60%;animation-delay:360ms"></div>
+            <div class="desk-mini-bar" style="height:42%;animation-delay:410ms"></div>
+          </div>
+        </div>
+        <div class="note-badge">
+          <span class="note-dot" aria-hidden="true"></span>
+          <span id="releaseDate">No account required</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Interactive Dashboard Preview -->
+    <section class="section reveal" id="demo" aria-labelledby="demoHeading">
+      <div class="demo-controls-top">
+        <div>
+          <h2 id="demoHeading" class="k-split">Try the interactive demo</h2>
+          <p class="section-sub">Click tabs, inspect any hour, reclassify app categories, or adjust your daily goal. Clearly labeled sample data.</p>
+        </div>
+        <div class="mood-bar" role="group" aria-label="Companion mood presets">
+          <button class="mood-btn" type="button" data-goal="480" aria-pressed="false">Fresh start</button>
+          <button class="mood-btn" type="button" data-goal="340" aria-pressed="true">Cozy focus</button>
+          <button class="mood-btn" type="button" data-goal="280" aria-pressed="false">Almost there</button>
+          <button class="mood-btn" type="button" data-goal="180" aria-pressed="false">Rest eyes</button>
+        </div>
+      </div>
+
+      <div class="app-frame">
+        <div class="app-topbar">
+          <div class="app-brand">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8"></circle>
+              <path d="M12 8v4l2.5 1.8"></path>
+            </svg>
+            <span>Screen Time</span>
+          </div>
+
+          <div class="tab-track" id="previewTabTrack" role="tablist" aria-label="Dashboard sections">
+            <div class="tab-pill" id="previewTabPill" aria-hidden="true"></div>
+            <button class="p-tab" id="tab-today" role="tab" type="button" data-ptab="today" aria-selected="true" aria-controls="pane-today">Today</button>
+            <button class="p-tab" id="tab-timeline" role="tab" type="button" data-ptab="timeline" aria-selected="false" aria-controls="pane-timeline">Timeline &amp; Apps</button>
+            <button class="p-tab" id="tab-settings" role="tab" type="button" data-ptab="settings" aria-selected="false" aria-controls="pane-settings">Settings</button>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="sample-chip" style="background:var(--surface-2);color:var(--text-muted);">Sample data</span>
+            <span class="exe-active-pill"><span class="exe-active-dot" aria-hidden="true"></span>Active</span>
+          </div>
+        </div>
+
+        <div class="app-body">
+          <!-- Tab 1: Today -->
+          <div class="app-pane active" id="pane-today" role="tabpanel" aria-labelledby="tab-today">
+            <div class="hero-card">
+              <div class="hero-card-row">
+                <div class="hero-left">
+                  <button class="mini-buddy" id="miniBuddyBtn" type="button" aria-label="Mini clock buddy">
+                    <svg id="miniBuddySvg" width="34" height="34" viewBox="0 0 42 42" fill="none" aria-hidden="true"></svg>
+                  </button>
+                  <div>
+                    <div class="p-sub">
+                      <span>Sample day</span>
+                      <span id="moodBadge" class="sample-chip" style="padding:1px 8px;font-size:11px;">Cozy focus</span>
+                    </div>
+                    <div class="p-total" id="pTotal">4h 12m</div>
+                    <div class="p-sub mono">
+                      <span id="pGoalText">of 5h 40m goal</span>
+                      <button class="step-mini" id="pGoalMinus" type="button" aria-label="Decrease sample goal">−</button>
+                      <button class="step-mini" id="pGoalPlus" type="button" aria-label="Increase sample goal">+</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-stats-box">
+                  <div class="p-stat">
+                    <span class="p-stat-k">Focus share</span>
+                    <span class="p-stat-v" id="pFocusPct">42%</span>
+                  </div>
+                  <div class="p-stat">
+                    <span class="p-stat-k">Top app</span>
+                    <span class="p-stat-v" id="pTopApp" style="font-family:var(--font-sans);">brave</span>
+                  </div>
+                </div>
+              </div>
+              <div class="goal-wrap">
+                <div class="goal-track" style="position:relative;"><div class="goal-fill" id="pGoalFill"></div><div class="exe-goal-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
+                <div class="goal-dot" id="pGoalDot" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <div class="today-grid">
+              <div class="p-card">
+                <div class="p-card-head">
+                  <div>
+                    <div class="p-title">Active hours</div>
+                    <div class="p-meta">Hover or click any hour to inspect</div>
+                  </div>
+                  <div class="legend">
+                    <span class="leg"><span class="dot" style="background:var(--sage)"></span>Focus</span>
+                    <span class="leg"><span class="dot" style="background:var(--lavender)"></span>Browsing</span>
+                    <span class="leg"><span class="dot" style="background:var(--terracotta)"></span>Entertainment</span>
+                    <span class="leg"><span class="dot" style="background:var(--other)"></span>Other</span>
+                  </div>
+                </div>
+                <div class="exe-strip" id="miniStrip" role="group" aria-label="Hourly activity bars from 06 to 23"></div>
+                <div class="exe-inspector-bar" id="miniInspector"></div>
+              </div>
+
+              <div class="p-card">
+                <div class="p-card-head">
+                  <div>
+                    <div class="p-title">Apps today</div>
+                    <div class="p-meta">Click a category pill to reclassify live</div>
+                  </div>
+                </div>
+                <div id="miniAppList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Timeline & Apps -->
+          <div class="app-pane" id="pane-timeline" role="tabpanel" aria-labelledby="tab-timeline">
+            <div class="p-card" style="margin-bottom:16px;">
+              <div class="p-card-head">
+                <div>
+                  <div class="p-title">Consistency</div>
+                  <div class="p-meta mono" id="pStreak">5-day streak under goal</div>
+                </div>
+                <div class="range-switch" role="group" aria-label="History range">
+                  <button class="range-btn" type="button" data-range="30" aria-pressed="true">30 days</button>
+                  <button class="range-btn" type="button" data-range="7" aria-pressed="false">7 days</button>
+                </div>
+              </div>
+              <div id="pHistoryWrap"></div>
+              <div class="inspector" id="pDayInspector"></div>
+            </div>
+
+            <div class="p-card">
+              <div class="p-card-head">
+                <span class="p-title">Category split</span>
+                <span class="p-meta mono" id="pSplitMeta">4h 12m total</span>
+              </div>
+              <div class="stacked-bar" id="pStackedBar"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Settings -->
+          <div class="app-pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings">
+            <div class="p-card" style="padding:4px 20px;">
+              <div class="setting-row">
+                <div>
+                  <div class="p-title">Daily goal</div>
+                  <div class="p-meta">Slide to watch the companion mood, progress bar, and streak update live</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="mono" id="pSliderLabel" style="font-size:14px;font-weight:700;">5h 40m</span>
+                  <input class="goal-slider" id="pGoalSlider" type="range" min="120" max="600" step="10" value="340" aria-label="Adjust sample daily goal">
+                </div>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="p-title">Theme preview</div>
+                  <div class="p-meta">Toggle between warm linen cream and cozy charcoal dark surfaces</div>
+                </div>
+                <button class="btn-secondary" id="previewThemeBtn" type="button" style="height:38px;padding:0 16px;font-size:13.5px;">Switch theme</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Feature Showcase -->
+    <section class="section reveal" id="features" aria-labelledby="featuresHeading">
+      <div class="section-head">
+        <h2 id="featuresHeading" class="k-split">Built for calm focus, not guilt</h2>
+        <p class="section-sub">A lightweight Windows app usage tracker designed to feel like cozy desk stationery.</p>
+      </div>
+      <div class="features-editorial">
+        <article class="feat-card feat-wide">
+          <div class="f-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="4" height="10" rx="1"></rect><rect x="10" y="5" width="4" height="15" rx="1"></rect><rect x="16" y="8" width="4" height="12" rx="1"></rect></svg>
+          </div>
+          <h3 class="k-split">Hourly activity bars</h3>
+          <p>See exactly how your day unfolds hour by hour across Focus, Browsing, Entertainment, and Other. Click any hour to inspect which Windows apps led that block.</p>
+        </article>
+        <article class="feat-card feat-narrow">
+          <div class="f-icon terra" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          </div>
+          <h3 class="k-split">Local SQLite storage</h3>
+          <p>Your PC usage history stays in a simple SQLite database on your disk—no accounts, no cloud dashboard, and no telemetry pipeline.</p>
+        </article>
+        <article class="feat-card feat-half">
+          <div class="f-icon lav" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          </div>
+          <h3 class="k-split">Daily goals &amp; 30-day streaks</h3>
+          <p>Pick a gentle daily limit from 15 minutes to 24 hours and watch your consistency heatmap reflect each day you stay under your target.</p>
+        </article>
+        <article class="feat-card feat-half">
+          <div class="f-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"></path></svg>
+          </div>
+          <h3 class="k-split">Light &amp; dark ceramic themes</h3>
+          <p>Switch effortlessly between soft linen paper for daytime desks and warm matte charcoal for late-night sessions.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. How screen-time tracking works -->
+    <section class="section reveal" id="how-it-works" aria-labelledby="howHeading">
+      <div class="section-head">
+        <h2 id="howHeading" class="k-split">How screen-time tracking works</h2>
+        <p class="section-sub">Simple, transparent, and quiet in the background.</p>
+      </div>
+      <div class="how-grid">
+        <div class="how-step">
+          <span class="how-num">01</span>
+          <h3>Tracks the active window</h3>
+          <p>A lightweight Python backend watches which Windows application is currently in focus and counts elapsed seconds locally.</p>
+        </div>
+        <div class="how-step">
+          <span class="how-num">02</span>
+          <h3>Buckets into hourly SQLite rows</h3>
+          <p>Usage writes to local <code>app_usage</code> and <code>hourly_usage</code> tables so your daily totals and hourly chart stay instant and durable.</p>
+        </div>
+        <div class="how-step">
+          <span class="how-num">03</span>
+          <h3>Shows your day clearly</h3>
+          <p>The Electron + React interface reads from <code>127.0.0.1:8000</code> and turns those numbers into calm bars, streaks, and gentle check-ins.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Privacy & Local-First Architecture -->
+    <section class="section reveal" id="privacy" aria-labelledby="privacyHeading">
+      <div class="privacy-band">
+        <div>
+          <h2 id="privacyHeading" class="k-split">Private by architecture</h2>
+          <p class="section-sub">Built to keep your habits on your own computer—and open source so you can verify every line yourself.</p>
+          <ul class="privacy-list">
+            <li><span class="check-dot" aria-hidden="true">✓</span><span>Usage logs and daily goal settings live in a local SQLite database on your Windows PC.</span></li>
+            <li><span class="check-dot" aria-hidden="true">✓</span><span>No account creation, no cloud sync server, and no advertising or analytics scripts.</span></li>
+            <li><span class="check-dot" aria-hidden="true">✓</span><span>Local API uses parameterized SQL queries and validates input bounds on daily limits and history windows.</span></li>
+            <li><span class="check-dot" aria-hidden="true">✓</span><span>Transparency note: the packaged app includes an update check against GitHub Releases so it can notify you of new versions.</span></li>
+          </ul>
+        </div>
+        <div class="arch-diagram" aria-label="Local architecture diagram">
+          <div class="arch-node">Windows Active Window <span>local OS</span></div>
+          <div class="arch-arrow" aria-hidden="true">↓</div>
+          <div class="arch-node">FastAPI Tracker Backend <span>127.0.0.1:8000</span></div>
+          <div class="arch-arrow" aria-hidden="true">↓</div>
+          <div class="arch-node">SQLite Database <span>screentime.db</span></div>
+          <div class="arch-arrow" aria-hidden="true">↓</div>
+          <div class="arch-node">Screen Time Desktop UI <span>Electron + React</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Cute Companion & Personalization Showcase -->
+    <section class="section reveal" id="companion" aria-labelledby="companionHeading">
+      <div class="section-head center">
+        <h2 id="companionHeading" class="k-split">Meet your clock companion</h2>
+        <p class="section-sub">A quiet desk buddy whose expression shifts gently as your day progresses.</p>
+      </div>
+      <div class="companion-grid">
+        <div class="mood-card">
+          <svg width="52" height="52" viewBox="0 0 42 42" fill="none" aria-hidden="true" data-mood-preview="fresh"></svg>
+          <strong>Fresh start</strong>
+          <span>Under 55% of your goal</span>
+        </div>
+        <div class="mood-card">
+          <svg width="52" height="52" viewBox="0 0 42 42" fill="none" aria-hidden="true" data-mood-preview="cozy"></svg>
+          <strong>Cozy focus</strong>
+          <span>55–85% through your day</span>
+        </div>
+        <div class="mood-card">
+          <svg width="52" height="52" viewBox="0 0 42 42" fill="none" aria-hidden="true" data-mood-preview="almost"></svg>
+          <strong>Almost there</strong>
+          <span>Approaching your daily limit</span>
+        </div>
+        <div class="mood-card">
+          <svg width="52" height="52" viewBox="0 0 42 42" fill="none" aria-hidden="true" data-mood-preview="rest"></svg>
+          <strong>Rest eyes</strong>
+          <span>Over goal — gentle reminder</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 & 11. Installation Steps + Release Notes -->
+    <section class="section reveal" id="install" aria-labelledby="installHeading">
+      <div class="split-two">
+        <div class="panel">
+          <h2 id="installHeading" class="k-split">Install in seconds</h2>
+          <p class="section-sub">Grab the latest Windows installer directly from GitHub Releases.</p>
+          <div class="install-steps">
+            <div class="step-row">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Download the Windows setup</strong>
+                <span>Use the button at the top or bottom of this page to pull the latest <code>.exe</code> installer.</span>
+              </div>
+            </div>
+            <div class="step-row">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Run the installer</strong>
+                <span>Installs cleanly on 64-bit Windows 10 and Windows 11 with no account needed.</span>
+              </div>
+            </div>
+            <div class="step-row">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Keep it running quietly</strong>
+                <span>Leave it open in the background while your hourly chart and daily streak build automatically.</span>
+              </div>
+            </div>
+          </div>
+          <details class="smartscreen-note">
+            <summary>Windows SmartScreen notice</summary>
+            <p>Because this open-source build is not yet signed with a commercial code-signing certificate, Windows may show <em>Windows protected your PC</em>. Inspect the source on GitHub anytime, then select <strong>More info</strong> and <strong>Run anyway</strong> if you trust the build.</p>
+          </details>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+            <div>
+              <h2 class="k-split">Latest release notes</h2>
+              <p class="section-sub" id="notesMeta" style="font-size:13.5px;">Pulled live from GitHub Releases</p>
+            </div>
+            <button class="icon-btn" id="copyLinkBtn" type="button" title="Copy download link" aria-label="Copy download link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="release-notes-box" id="releaseNotes">Fetching release details from GitHub...</div>
+          <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;">
+            <a href="https://github.com/abhijeetmhaske295-blip/screentime-app" target="_blank" rel="noopener noreferrer">View source code</a>
+            <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases" target="_blank" rel="noopener noreferrer">All releases</a>
+            <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/issues" target="_blank" rel="noopener noreferrer">Report an issue</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Product Walkthrough Snapshots -->
+    <section class="section reveal" id="walkthrough" aria-labelledby="walkHeading">
+      <div class="section-head">
+        <h2 id="walkHeading" class="k-split">A quick walkthrough</h2>
+        <p class="section-sub">Three uncluttered views designed for everyday check-ins.</p>
+      </div>
+      <div class="walk-grid">
+        <article class="walk-card">
+          <div class="walk-art" aria-hidden="true">
+            <svg width="180" height="90" viewBox="0 0 180 90" fill="none">
+              <rect x="10" y="16" width="16" height="58" rx="5" fill="#A8B89A"/>
+              <rect x="34" y="34" width="16" height="40" rx="5" fill="#C8C0DE"/>
+              <rect x="58" y="8" width="16" height="66" rx="5" fill="#A8B89A"/>
+              <rect x="82" y="28" width="16" height="46" rx="5" fill="#D99A7B"/>
+              <rect x="106" y="18" width="16" height="56" rx="5" fill="#A8B89A"/>
+              <rect x="130" y="42" width="16" height="32" rx="5" fill="#C8C0DE"/>
+              <rect x="154" y="24" width="16" height="50" rx="5" fill="#D99A7B"/>
+            </svg>
+          </div>
+          <div class="walk-body">
+            <h3>Today overview</h3>
+            <p>Total screen time, goal progress bar, active hourly blocks, and top apps at a glance.</p>
+          </div>
+        </article>
+        <article class="walk-card">
+          <div class="walk-art" aria-hidden="true">
+            <svg width="176" height="86" viewBox="0 0 176 86" fill="none">
+              <rect x="8" y="10" width="24" height="24" rx="6" fill="#A8B89A" opacity="0.45"/>
+              <rect x="40" y="10" width="24" height="24" rx="6" fill="#A8B89A"/>
+              <rect x="72" y="10" width="24" height="24" rx="6" fill="#A8B89A" opacity="0.7"/>
+              <rect x="104" y="10" width="24" height="24" rx="6" fill="#D99A7B" opacity="0.7"/>
+              <rect x="136" y="10" width="24" height="24" rx="6" fill="#A8B89A"/>
+              <rect x="8" y="44" width="24" height="24" rx="6" fill="#A8B89A"/>
+              <rect x="40" y="44" width="24" height="24" rx="6" fill="#C8C0DE"/>
+              <rect x="72" y="44" width="24" height="24" rx="6" fill="#A8B89A"/>
+              <rect x="104" y="44" width="24" height="24" rx="6" fill="#A8B89A" opacity="0.5"/>
+              <rect x="136" y="44" width="24" height="24" rx="6" fill="#A8B89A"/>
+            </svg>
+          </div>
+          <div class="walk-body">
+            <h3>Timeline &amp; streaks</h3>
+            <p>30-day heatmap and 7-day bar view with your top app recorded for every day.</p>
+          </div>
+        </article>
+        <article class="walk-card">
+          <div class="walk-art" aria-hidden="true">
+            <svg width="176" height="86" viewBox="0 0 176 86" fill="none">
+              <rect x="14" y="20" width="148" height="12" rx="6" fill="#E5DBCA"/>
+              <rect x="14" y="20" width="96" height="12" rx="6" fill="#A8B89A"/>
+              <circle cx="110" cy="26" r="10" fill="#FFFCF6" stroke="#354139" stroke-width="3"/>
+              <rect x="14" y="52" width="66" height="20" rx="10" fill="#FFFCF6" stroke="#354139" stroke-opacity="0.2"/>
+              <rect x="92" y="52" width="70" height="20" rx="10" fill="#354139"/>
+            </svg>
+          </div>
+          <div class="walk-body">
+            <h3>Settings &amp; theme</h3>
+            <p>Tune your daily limit from 15 minutes to 24 hours and switch between light and dark.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 10. FAQ -->
+    <section class="section reveal" id="faq" aria-labelledby="faqHeading">
+      <div class="section-head center">
+        <h2 id="faqHeading" class="k-split">Frequently asked questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Where is my screen-time data stored?</summary>
+          <p>Usage statistics, hourly records, and daily goal settings are stored locally in a SQLite database on your Windows PC. The desktop UI talks only to a local FastAPI backend running on <code>127.0.0.1:8000</code>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does Screen Time ever connect to the internet?</summary>
+          <p>Tracking and storage work locally on your PC without an account or cloud sync server. The packaged desktop app includes an update check against GitHub Releases so you can see when a new version is published.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Which Windows versions are supported?</summary>
+          <p>Screen Time is built for 64-bit Windows 10 and Windows 11.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why does Windows SmartScreen show a warning on install?</summary>
+          <p>Because this open-source build is not yet signed with a commercial code-signing certificate, Windows SmartScreen may show an unrecognized app prompt. You can inspect the source code on GitHub first, then select More info and Run anyway if you trust the build.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- 12. Final CTA -->
+    <section class="section reveal" aria-labelledby="finalCtaHeading">
+      <div class="final-cta">
+        <h2 id="finalCtaHeading" class="k-split">Ready for a calmer desk routine?</h2>
+        <p>Download Screen Time for Windows free and start understanding your daily PC habits with local-first privacy.</p>
+        <div class="cta-row">
+          <a class="btn-primary" id="footerDownloadBtn" href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest" target="_blank" rel="noopener noreferrer">Download for Windows</a>
+          <a class="btn-secondary" href="https://github.com/abhijeetmhaske295-blip/screentime-app" target="_blank" rel="noopener noreferrer">Browse on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13. Footer -->
+    <footer>
+      <span>Screen Time · Free, open-source Windows PC usage tracker</span>
+      <div class="footer-links">
+        <a href="https://github.com/abhijeetmhaske295-blip/screentime-app" target="_blank" rel="noopener noreferrer">Source</a>
+        <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <button type="button" id="footerCopyBtn">Copy download link</button>
+      </div>
+    </footer>
+  </main>
+
+  <div class="critter-layer" id="critterLayer" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const REPO = "abhijeetmhaske295-blip/screentime-app";
+      const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
+      const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
+      const THEME_KEY = "screentime-site-theme";
+
+      const CAT_ORDER = ["focus", "browsing", "entertainment", "other"];
+      const CAT_META = {
+        focus: { label: "Focus", color: "var(--sage)" },
+        browsing: { label: "Browsing", color: "var(--lavender)" },
+        entertainment: { label: "Entertainment", color: "var(--terracotta)" },
+        other: { label: "Other", color: "var(--other)" }
+      };
+
+      const SAMPLE_APPS = [
+        { name: "brave", seconds: 6120, cat: "browsing" },
+        { name: "Code", seconds: 4440, cat: "focus" },
+        { name: "WindowsTerminal", seconds: 1860, cat: "focus" },
+        { name: "Discord", seconds: 1680, cat: "other" },
+        { name: "vlc", seconds: 1320, cat: "entertainment" },
+        { name: "Spotify", seconds: 840, cat: "entertainment" },
+        { name: "Obsidian", seconds: 420, cat: "focus" }
+      ];
+
+      const SAMPLE_HOURS = [
+        { h: 6, apps: {} }, { h: 7, apps: {} },
+        { h: 8, apps: { Code: 14, brave: 16 } },
+        { h: 9, apps: { Code: 42 } },
+        { h: 10, apps: { Code: 28, brave: 20 } },
+        { h: 11, apps: { brave: 30, Discord: 14 } },
+        { h: 12, apps: { brave: 15, vlc: 12 } },
+        { h: 13, apps: {} },
+        { h: 14, apps: { Code: 44, brave: 16 } },
+        { h: 15, apps: { Code: 18, brave: 24, Discord: 12 } },
+        { h: 16, apps: { brave: 26, Discord: 18 } },
+        { h: 17, apps: { vlc: 14 } },
+        { h: 18, apps: { vlc: 22, Spotify: 12 } },
+        { h: 19, apps: {} }, { h: 20, apps: {} },
+        { h: 21, apps: {} }, { h: 22, apps: {} }, { h: 23, apps: {} }
+      ];
+
+      const SAMPLE_DAYS = Array.from({ length: 30 }, (_, idx) => {
+        const d = 30 - idx;
+        const mins = [235, 310, 190, 285, 360, 240, 210, 275, 330, 195, 290, 250, 395, 220, 265, 315, 200, 280, 345, 230, 215, 260, 305, 185, 245, 295, 225, 270, 240, 252][idx];
+        const tops = ["Code", "brave", "WindowsTerminal", "vlc", "Discord"];
+        return { label: idx === 29 ? "Today" : `${d}d ago`, short: ["M","T","W","T","F","S","S"][idx % 7], mins, top: tops[idx % tops.length] };
+      });
+
+      const state = {
+        theme: "dark",
+        tab: "today",
+        goalMinutes: 340,
+        selectedHour: 14,
+        historyRange: 30,
+        selectedDay: 29,
+        downloadUrl: RELEASES_URL
+      };
+
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === "light" || saved === "dark") state.theme = saved;
+      } catch (_) {}
+
+      const fmt = m => {
+        const h = Math.floor(m / 60);
+        const rem = Math.round(m % 60);
+        return h ? `${h}h ${rem}m` : `${rem}m`;
+      };
+
+      const totalMinutes = () => SAMPLE_APPS.reduce((s, a) => s + a.seconds, 0) / 60;
+
+      function moodForRatio(ratio) {
+        if (ratio < 0.55) return { key: "fresh", label: "Fresh start", color: "var(--sage)", bubble: "Fresh start! Take your time." };
+        if (ratio < 0.85) return { key: "cozy", label: "Cozy focus", color: "var(--sage)", bubble: "Nice steady rhythm today!" };
+        if (ratio <= 1.0) return { key: "almost", label: "Almost there", color: "var(--terracotta)", bubble: "Close to your daily goal." };
+        return { key: "rest", label: "Rest eyes", color: "var(--terracotta)", bubble: "Good time to stretch your eyes." };
+      }
+
+      function buildBuddySvg(moodKey, groupId) {
+        const idAttr = groupId ? ` id="${groupId}"` : "";
+        let stroke = "var(--sage)";
+        let mouth = `<path d="M16.5 27.5c1.3 1.7 3 2.5 4.5 2.5s3.2-.8 4.5-2.5" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
+        let eyes = `
+          <g class="buddy-eyes-blink">
+            <circle cx="15" cy="20" r="2.3" fill="var(--text)"/>
+            <circle cx="15.8" cy="19.2" r="0.7" fill="var(--surface)"/>
+          </g>
+          <g class="buddy-eyes-blink">
+            <circle cx="27" cy="20" r="2.3" fill="var(--text)"/>
+            <circle cx="27.8" cy="19.2" r="0.7" fill="var(--surface)"/>
+          </g>`;
+        let extra = "";
+
+        if (moodKey === "rest") {
+          stroke = "var(--terracotta)";
+          eyes = `
+            <path class="buddy-eyes-blink" d="M12.5 20.5c1.4-1.6 3.6-1.6 5 0" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/>
+            <path class="buddy-eyes-blink" d="M24.5 20.5c1.4-1.6 3.6-1.6 5 0" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/>`;
+          mouth = `<ellipse cx="21" cy="27.6" rx="2.1" ry="1.4" stroke="${stroke}" stroke-width="1.6"/>`;
+          extra = `<text x="31" y="10" fill="${stroke}" font-family="var(--font-mono)" font-size="8" font-weight="700">z</text>`;
+        } else if (moodKey === "almost") {
+          stroke = "var(--sage)";
+          mouth = `<path d="M17.2 27c1.1 1.4 2.5 2 3.8 2s2.7-.6 3.8-2" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
+          extra = `<path d="M35 8l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="${stroke}" opacity="0.85"/>`;
+        } else if (moodKey === "cozy") {
+          stroke = "var(--sage)";
+          mouth = `<path d="M17.5 27.2c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
+        }
+
+        return `
+          <path d="M10.5 10.5L13 5.5l4 4.5" fill="var(--surface)" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M31.5 10.5L29 5.5l-4 4.5" fill="var(--surface)" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+          <rect x="6" y="9" width="30" height="27" rx="12" fill="var(--surface)" stroke="${stroke}" stroke-width="1.7"/>
+          <ellipse cx="12" cy="25" rx="3" ry="1.8" fill="var(--blush)" opacity="0.38"/>
+          <ellipse cx="30" cy="25" rx="3" ry="1.8" fill="var(--blush)" opacity="0.38"/>
+          <g${idAttr}>${eyes}</g>
+          ${mouth}
+          ${extra}
+        `;
+      }
+
+      document.querySelectorAll("[data-mood-preview]").forEach(svg => {
+        svg.innerHTML = buildBuddySvg(svg.dataset.moodPreview, "");
+      });
+
+      function applyTheme(announce) {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        const icon = document.getElementById("themeIcon");
+        if (state.theme === "dark") {
+          icon.innerHTML = `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>`;
+        } else {
+          icon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+        }
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", state.theme === "dark" ? "#1b1a18" : "#e6e0d6");
+        if (announce) showToast(state.theme === "dark" ? "Dark theme enabled" : "Light linen theme enabled");
+      }
+
+      let toastTimer;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function animateValue(el, to, suffix = "%") {
+        if (!el) return;
+        const from = Number(el.dataset.val || to);
+        el.dataset.val = String(to);
+        if (from === to || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          el.textContent = `${Math.round(to)}${suffix}`;
+          return;
+        }
+        const start = performance.now();
+        const dur = 280;
+        function step(now) {
+          const t = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = `${Math.round(from + (to - from) * eased)}${suffix}`;
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function renderToday() {
+        const total = totalMinutes();
+        const ratio = total / state.goalMinutes;
+        const mood = moodForRatio(ratio);
+
+        document.getElementById("pTotal").textContent = fmt(total);
+        document.getElementById("heroStatTotal").textContent = fmt(total);
+        const rem = Math.round(state.goalMinutes - total);
+        document.getElementById("pGoalText").textContent = rem >= 0 ? `of ${fmt(state.goalMinutes)} goal · ${fmt(rem)} remaining` : `of ${fmt(state.goalMinutes)} goal · ${fmt(Math.abs(rem))} over`;
+        document.getElementById("pSliderLabel").textContent = fmt(state.goalMinutes);
+        document.getElementById("pGoalSlider").value = String(state.goalMinutes);
+        document.getElementById("moodBadge").textContent = mood.label;
+        document.getElementById("heroBuddyTitle").textContent = mood.label;
+
+        document.getElementById("heroBuddySvg").innerHTML = buildBuddySvg(mood.key, "heroEyesGroup");
+        document.getElementById("miniBuddySvg").innerHTML = buildBuddySvg(mood.key, "miniEyesGroup");
+
+        document.querySelectorAll(".mood-btn").forEach(btn => {
+          btn.setAttribute("aria-pressed", String(Number(btn.dataset.goal) === state.goalMinutes));
+        });
+
+        const pct = Math.min(1, ratio);
+        const fill = document.getElementById("pGoalFill");
+        fill.style.transform = `scaleX(${pct.toFixed(4)})`;
+        fill.style.background = mood.color;
+        const dot = document.getElementById("pGoalDot");
+        dot.style.left = `${(pct * 100).toFixed(2)}%`;
+
+        const focusSec = SAMPLE_APPS.filter(a => a.cat === "focus").reduce((s, a) => s + a.seconds, 0);
+        const focusPct = Math.round((focusSec / (total * 60)) * 100);
+        animateValue(document.getElementById("pFocusPct"), focusPct, "%");
+        animateValue(document.getElementById("heroStatFocus"), focusPct, "%");
+
+        const top = [...SAMPLE_APPS].sort((a, b) => b.seconds - a.seconds)[0];
+        document.getElementById("pTopApp").textContent = top.name;
+
+        // Hourly bars (exact 06..23 replica of .exe app)
+        const strip = document.getElementById("miniStrip");
+        strip.innerHTML = "";
+        const appCat = Object.fromEntries(SAMPLE_APPS.map(a => [a.name, a.cat]));
+        SAMPLE_HOURS.forEach(hr => {
+          const buckets = { focus: 0, browsing: 0, entertainment: 0, other: 0 };
+          Object.entries(hr.apps).forEach(([name, mins]) => {
+            buckets[appCat[name] || "other"] += mins;
+          });
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "exe-col";
+          btn.setAttribute("aria-pressed", String(state.selectedHour === hr.h));
+          btn.setAttribute("aria-label", `${String(hr.h).padStart(2, "0")}:00 activity`);
+
+          const stack = document.createElement("span");
+          stack.className = "exe-stack";
+          const totalHr = Object.values(buckets).reduce((a, b) => a + b, 0);
+          if (totalHr === 0) {
+            const idle = document.createElement("span");
+            idle.style.cssText = "width:60%;height:2px;border-radius:2px;background:var(--border-strong);margin-bottom:2px;";
+            stack.appendChild(idle);
+          } else {
+            CAT_ORDER.forEach(cat => {
+              if (buckets[cat] <= 0) return;
+              const seg = document.createElement("span");
+              seg.className = "exe-seg";
+              seg.style.height = `${Math.max(12, Math.round(buckets[cat] * 1.9))}px`;
+              seg.style.background = CAT_META[cat].color;
+              stack.appendChild(seg);
+            });
+          }
+          const lbl = document.createElement("span");
+          lbl.textContent = String(hr.h).padStart(2, "0");
+          btn.append(stack, lbl);
+          btn.addEventListener("click", () => {
+            state.selectedHour = hr.h;
+            renderToday();
+          });
+          btn.addEventListener("pointerenter", () => {
+            state.selectedHour = hr.h;
+            renderToday();
+          });
+          strip.appendChild(btn);
+        });
+
+        const cur = SAMPLE_HOURS.find(x => x.h === state.selectedHour) || SAMPLE_HOURS[0];
+        const hh = String(cur.h).padStart(2, "0");
+        const hhNext = String((cur.h + 1) % 24).padStart(2, "0");
+        const curSum = Object.values(cur.apps).reduce((a, b) => a + b, 0);
+        if (curSum === 0) {
+          document.getElementById("miniInspector").innerHTML = `<span class="mono"><strong>${hh}:00–${hhNext}:00</strong> &nbsp;No recorded activity</span><span style="color:var(--text-muted);">Idle hour</span>`;
+        } else {
+          const curTop = Object.entries(cur.apps).sort((a, b) => b[1] - a[1]).map(([n, m]) => `${n} (${m}m)`).join(" · ");
+          document.getElementById("miniInspector").innerHTML = `<span class="mono"><strong>${hh}:00–${hhNext}:00</strong> &nbsp;${curSum}m active</span><span>${curTop}</span>`;
+        }
+
+        // Apps today (exact .exe replica: letter avatar, app name, dot pill, progress bar, duration)
+        const list = document.getElementById("miniAppList");
+        list.innerHTML = "";
+        const maxSec = Math.max(...SAMPLE_APPS.map(a => a.seconds));
+        SAMPLE_APPS.forEach(app => {
+          const row = document.createElement("div");
+          row.className = "exe-app-row";
+          const avatar = document.createElement("span");
+          avatar.className = "exe-avatar";
+          avatar.textContent = app.name[0];
+          const name = document.createElement("span");
+          name.className = "app-name";
+          name.textContent = app.name;
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = `cat-pill cat-${app.cat}`;
+          pill.innerHTML = `<span class="exe-cat-dot" style="background:${CAT_META[app.cat].color}"></span>${CAT_META[app.cat].label}`;
+          pill.title = "Click to cycle category";
+          pill.addEventListener("click", () => {
+            const nextIdx = (CAT_ORDER.indexOf(app.cat) + 1) % CAT_ORDER.length;
+            app.cat = CAT_ORDER[nextIdx];
+            renderToday();
+            renderTimeline();
+          });
+          const track = document.createElement("span");
+          track.className = "exe-bar-track";
+          const fill = document.createElement("span");
+          fill.className = "exe-bar-fill";
+          fill.style.width = `${Math.round((app.seconds / maxSec) * 100)}%`;
+          fill.style.background = CAT_META[app.cat].color;
+          track.appendChild(fill);
+          const dur = document.createElement("span");
+          dur.className = "mono";
+          dur.style.textAlign = "right";
+          dur.textContent = fmt(app.seconds / 60);
+          row.append(avatar, name, pill, track, dur);
+          list.appendChild(row);
+        });
+      }
+
+      function renderTimeline() {
+        let streak = 0;
+        for (let i = SAMPLE_DAYS.length - 1; i >= 0; i--) {
+          if (SAMPLE_DAYS[i].mins <= state.goalMinutes) streak++;
+          else break;
+        }
+        document.getElementById("pStreak").textContent = `${streak}-day streak under goal`;
+        document.getElementById("heroStatStreak").textContent = `${streak} days`;
+
+        const wrap = document.getElementById("pHistoryWrap");
+        wrap.innerHTML = "";
+        const slice = SAMPLE_DAYS.slice(-state.historyRange);
+        const offset = SAMPLE_DAYS.length - slice.length;
+
+        if (state.historyRange === 30) {
+          const grid = document.createElement("div");
+          grid.className = "heatmap";
+          slice.forEach((day, i) => {
+            const idx = offset + i;
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = "hm-cell";
+            cell.setAttribute("aria-pressed", String(state.selectedDay === idx));
+            cell.setAttribute("aria-label", `${day.label}: ${fmt(day.mins)}`);
+            const under = day.mins <= state.goalMinutes;
+            const ratio = Math.min(1, day.mins / Math.max(240, state.goalMinutes));
+            cell.style.background = under ? `color-mix(in srgb, var(--sage) ${Math.round(35 + ratio * 65)}%, var(--surface))` : "var(--terracotta)";
+            cell.addEventListener("click", () => {
+              state.selectedDay = idx;
+              renderTimeline();
+            });
+            grid.appendChild(cell);
+          });
+          wrap.appendChild(grid);
+        } else {
+          const bars = document.createElement("div");
+          bars.className = "bars-7";
+          const maxM = Math.max(...slice.map(d => d.mins), state.goalMinutes);
+          slice.forEach((day, i) => {
+            const idx = offset + i;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "b7-col";
+            btn.setAttribute("aria-pressed", String(state.selectedDay === idx));
+            const bar = document.createElement("span");
+            bar.className = "b7-bar";
+            bar.style.height = `${Math.max(16, Math.round((day.mins / maxM) * 112))}px`;
+            bar.style.background = day.mins <= state.goalMinutes ? "var(--sage)" : "var(--terracotta)";
+            const lbl = document.createElement("span");
+            lbl.textContent = day.short;
+            btn.append(bar, lbl);
+            btn.addEventListener("click", () => {
+              state.selectedDay = idx;
+              renderTimeline();
+            });
+            bars.appendChild(btn);
+          });
+          wrap.appendChild(bars);
+        }
+
+        const sel = SAMPLE_DAYS[state.selectedDay] || SAMPLE_DAYS[29];
+        const status = sel.mins <= state.goalMinutes ? "Under goal" : "Over goal";
+        document.getElementById("pDayInspector").innerHTML = `<span><strong>${sel.label}</strong> · ${fmt(sel.mins)} (${status})</span><span>Top app: <strong>${sel.top}</strong></span>`;
+
+        const totals = { focus: 0, browsing: 0, entertainment: 0, other: 0 };
+        SAMPLE_APPS.forEach(a => { totals[a.cat] += a.seconds; });
+        const sum = Object.values(totals).reduce((a, b) => a + b, 0);
+        document.getElementById("pSplitMeta").textContent = `${fmt(sum / 60)} total`;
+        const stacked = document.getElementById("pStackedBar");
+        stacked.innerHTML = "";
+        CAT_ORDER.forEach(cat => {
+          if (totals[cat] <= 0) return;
+          const seg = document.createElement("div");
+          seg.className = "stacked-seg";
+          seg.style.width = `${(totals[cat] / sum) * 100}%`;
+          seg.style.background = CAT_META[cat].color;
+          seg.title = `${CAT_META[cat].label}: ${fmt(totals[cat] / 60)}`;
+          stacked.appendChild(seg);
+        });
+      }
+
+      function moveTabPill() {
+        const active = document.querySelector(`.p-tab[data-ptab="${state.tab}"]`);
+        const pill = document.getElementById("previewTabPill");
+        if (!active || !pill) return;
+        pill.style.width = `${active.offsetWidth}px`;
+        pill.style.transform = `translateX(${active.offsetLeft - 3}px)`;
+      }
+
+      function setPreviewTab(tab) {
+        state.tab = tab;
+        document.querySelectorAll(".p-tab").forEach(btn => {
+          btn.setAttribute("aria-selected", String(btn.dataset.ptab === tab));
+        });
+        document.querySelectorAll(".app-pane").forEach(pane => {
+          pane.classList.toggle("active", pane.id === `pane-${tab}`);
+        });
+        moveTabPill();
+      }
+
+      let bubbleTimer;
+      function boopBuddy() {
+        const btn = document.getElementById("heroBuddyBtn");
+        btn.classList.remove("hop");
+        void btn.offsetWidth;
+        btn.classList.add("hop");
+        const mood = moodForRatio(totalMinutes() / state.goalMinutes);
+        const phrases = [mood.bubble, "Boop! Hi there.", "Stay hydrated!", "You've got this."];
+        const bubble = document.getElementById("speechBubble");
+        bubble.textContent = phrases[Math.floor(Math.random() * phrases.length)];
+        bubble.classList.add("show");
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => bubble.classList.remove("show"), 2200);
+      }
+
+      // Pointer tracking for buddy eyes
+      document.addEventListener("pointermove", e => {
+        const btn = document.getElementById("heroBuddyBtn");
+        if (!btn) return;
+        const r = btn.getBoundingClientRect();
+        const tx = Math.max(-2.4, Math.min(2.4, (e.clientX - (r.left + r.width / 2)) / 150));
+        const ty = Math.max(-1.6, Math.min(1.6, (e.clientY - (r.top + r.height / 2)) / 150));
+        ["heroEyesGroup", "miniEyesGroup"].forEach(id => {
+          const g = document.getElementById(id);
+          if (g) g.setAttribute("transform", `translate(${tx.toFixed(2)}, ${ty.toFixed(2)})`);
+        });
+      }, { passive: true });
+
+      // Live GitHub Releases integration
+      async function loadLatestRelease() {
+        try {
+          const res = await fetch(API_URL, { headers: { Accept: "application/vnd.github+json" } });
+          if (!res.ok) throw new Error("GitHub API unavailable");
+          const data = await res.json();
+          const tag = data.tag_name || "Latest";
+          document.getElementById("versionBadge").textContent = tag;
+          const exe = (data.assets || []).find(a => /\.exe$/i.test(a.name));
+          if (exe && exe.browser_download_url) {
+            state.downloadUrl = exe.browser_download_url;
+            ["downloadBtn", "navDownloadBtn", "footerDownloadBtn"].forEach(id => {
+              const el = document.getElementById(id);
+              if (el) el.href = exe.browser_download_url;
+            });
+            const mb = (exe.size / (1024 * 1024)).toFixed(1);
+            document.getElementById("assetMeta").textContent = `${exe.name} · ${mb} MB`;
+            document.getElementById("downloadLabel").textContent = `Download ${tag} for Windows`;
+          }
+          if (data.published_at) {
+            const dt = new Date(data.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+            document.getElementById("notesMeta").textContent = `${tag} · Published ${dt}`;
+          }
+          document.getElementById("releaseNotes").textContent = (data.body || "Release notes are available on GitHub.").trim();
+        } catch (_) {
+          document.getElementById("releaseNotes").textContent = "Could not load live release notes right now. Visit GitHub Releases to download the latest Windows installer.";
+        }
+      }
+
+      async function copyLink() {
+        try {
+          await navigator.clipboard.writeText(state.downloadUrl);
+          showToast("Download link copied");
+        } catch (_) {
+          showToast("Could not copy link");
+        }
+      }
+
+      // Gentle kinetic hover text on headings
+      const K_COLORS = ["var(--sage-deep)", "var(--terracotta-deep)", "var(--lavender-deep)"];
+      document.querySelectorAll(".k-split").forEach(el => {
+        const raw = el.textContent.trim();
+        el.setAttribute("aria-label", raw);
+        el.innerHTML = "";
+        const chars = [];
+        raw.split(/\s+/).forEach((word, wi, wa) => {
+          const ws = document.createElement("span");
+          ws.className = "k-word";
+          ws.setAttribute("aria-hidden", "true");
+          for (const ch of word) {
+            const cs = document.createElement("span");
+            cs.className = "k-char";
+            cs.textContent = ch;
+            ws.appendChild(cs);
+            chars.push(cs);
+          }
+          el.appendChild(ws);
+          if (wi < wa.length - 1) el.appendChild(document.createTextNode(" "));
+        });
+        chars.forEach((c, i) => {
+          c.addEventListener("pointerenter", () => {
+            chars.forEach((o, j) => {
+              const d = Math.abs(j - i);
+              if (d <= 2) {
+                o.style.setProperty("--ky", `${d === 0 ? -9 : d === 1 ? -5 : -2}px`);
+                o.style.setProperty("--kr", `${(j % 2 === 0 ? 1 : -1) * (d === 0 ? 9 : 4)}deg`);
+                o.style.setProperty("--ks", d === 0 ? "1.16" : "1.06");
+                o.style.setProperty("--kc", K_COLORS[j % K_COLORS.length]);
+                o.classList.add("k-pop");
+              } else o.classList.remove("k-pop");
+            });
+          });
+        });
+        el.addEventListener("pointerleave", () => chars.forEach(c => c.classList.remove("k-pop")));
+      });
+
+      // Cute blank-space ceramic animal spawner (shuffled so every click is different)
+      const CRITTERS = [
+        { name: "cat", p: ["purr!", "mew~", "boop!"], svg: `<svg viewBox="0 0 60 60" fill="none"><path d="M16 25L12 10l12 9z" fill="#FFFCF6" stroke="#354139" stroke-width="2" stroke-linejoin="round"/><path d="M44 25l4-15-12 9z" fill="#FFFCF6" stroke="#354139" stroke-width="2" stroke-linejoin="round"/><ellipse cx="30" cy="36" rx="18" ry="16" fill="#FFFCF6" stroke="#354139" stroke-width="2"/><circle cx="23.5" cy="34" r="2.2" fill="#252A26"/><circle cx="36.5" cy="34" r="2.2" fill="#252A26"/><ellipse cx="18.5" cy="38.5" rx="3" ry="1.7" fill="#D99A7B" opacity="0.65"/><ellipse cx="41.5" cy="38.5" rx="3" ry="1.7" fill="#D99A7B" opacity="0.65"/><path d="M27.5 38.5q2.5 2.4 5 0" stroke="#252A26" stroke-width="1.8" stroke-linecap="round"/></svg>` },
+        { name: "bunny", p: ["hop!", "boing!", "hi!"], svg: `<svg viewBox="0 0 60 60" fill="none"><ellipse cx="23" cy="17" rx="5" ry="12" transform="rotate(-7 23 17)" fill="#FFFCF6" stroke="#354139" stroke-width="2"/><ellipse cx="37" cy="17" rx="5" ry="12" transform="rotate(7 37 17)" fill="#FFFCF6" stroke="#354139" stroke-width="2"/><ellipse cx="30" cy="38" rx="17" ry="14.5" fill="#FFFCF6" stroke="#354139" stroke-width="2"/><circle cx="24" cy="36" r="2.2" fill="#252A26"/><circle cx="36" cy="36" r="2.2" fill="#252A26"/><circle cx="30" cy="38.5" r="1.6" fill="#D99A7B"/></svg>` },
+        { name: "frog", p: ["ribbit", "cozy~", "bloop"], svg: `<svg viewBox="0 0 60 60" fill="none"><circle cx="21" cy="24" r="7" fill="#A8B89A" stroke="#354139" stroke-width="2"/><circle cx="39" cy="24" r="7" fill="#A8B89A" stroke="#354139" stroke-width="2"/><ellipse cx="30" cy="37" rx="19" ry="14" fill="#A8B89A" stroke="#354139" stroke-width="2"/><circle cx="21" cy="23.5" r="2.4" fill="#252A26"/><circle cx="39" cy="23.5" r="2.4" fill="#252A26"/><path d="M24 36q6 4.5 12 0" stroke="#354139" stroke-width="1.9" stroke-linecap="round"/></svg>` },
+        { name: "fox", p: ["yip!", "floof", "yay!"], svg: `<svg viewBox="0 0 60 60" fill="none"><path d="M15 26L11 9l14 10z" fill="#D99A7B" stroke="#354139" stroke-width="2" stroke-linejoin="round"/><path d="M45 26l4-17-14 10z" fill="#D99A7B" stroke="#354139" stroke-width="2" stroke-linejoin="round"/><ellipse cx="30" cy="36" rx="18" ry="15" fill="#D99A7B" stroke="#354139" stroke-width="2"/><path d="M13 38c3 8 9 13 17 13s14-5 17-13c-6-4-11-3-17 2-6-5-11-6-17-2z" fill="#FFFCF6"/><circle cx="23.5" cy="33.5" r="2.2" fill="#252A26"/><circle cx="36.5" cy="33.5" r="2.2" fill="#252A26"/></svg>` },
+        { name: "penguin", p: ["noot!", "waddle", "chill"], svg: `<svg viewBox="0 0 60 60" fill="none"><ellipse cx="30" cy="35" rx="16.5" ry="18" fill="#5D6B66" stroke="#354139" stroke-width="2"/><path d="M18 35c0-8 5-12 12-12s12 4 12 12c0 9-5 15-12 15s-12-6-12-15z" fill="#FFFCF6"/><circle cx="24" cy="31" r="2.1" fill="#252A26"/><circle cx="36" cy="31" r="2.1" fill="#252A26"/><path d="M26.5 34.5L30 39l3.5-4.5z" fill="#D99A7B"/></svg>` },
+        { name: "bear", p: ["hugs!", "soft!", "zzz~"], svg: `<svg viewBox="0 0 60 60" fill="none"><circle cx="17" cy="21" r="6.5" fill="#C8B09A" stroke="#354139" stroke-width="2"/><circle cx="43" cy="21" r="6.5" fill="#C8B09A" stroke="#354139" stroke-width="2"/><ellipse cx="30" cy="36" rx="18" ry="15.5" fill="#C8B09A" stroke="#354139" stroke-width="2"/><ellipse cx="30" cy="40" rx="7.5" ry="5.5" fill="#FFFCF6"/><circle cx="23" cy="33" r="2.1" fill="#252A26"/><circle cx="37" cy="33" r="2.1" fill="#252A26"/></svg>` }
+      ];
+      let bag = [];
+      let spawned = [];
+      function spawnAnimalAt(x, y) {
+        const layer = document.getElementById("critterLayer");
+        if (!layer) return;
+        if (!bag.length) bag = [...CRITTERS].sort(() => Math.random() - 0.5);
+        const def = bag.pop();
+        if (spawned.length >= 10) {
+          const old = spawned.shift();
+          old.classList.add("is-leaving");
+          setTimeout(() => old.remove(), 340);
+        }
+        const ring = document.createElement("div");
+        ring.className = "critter-ring";
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        layer.appendChild(ring);
+        setTimeout(() => ring.remove(), 540);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "critter-spawn";
+        btn.setAttribute("aria-label", `Cute ${def.name} friend`);
+        btn.style.left = `${x}px`;
+        btn.style.top = `${y}px`;
+        btn.innerHTML = `<span class="critter-bubble show">${def.p[0]}</span><span class="critter-inner">${def.svg}</span>`;
+        layer.appendChild(btn);
+        spawned.push(btn);
+
+        const bub = btn.querySelector(".critter-bubble");
+        let bT = setTimeout(() => bub.classList.remove("show"), 1500);
+        let lT = setTimeout(() => {
+          btn.classList.add("is-leaving");
+          spawned = spawned.filter(c => c !== btn);
+          setTimeout(() => btn.remove(), 340);
+        }, 6200);
+
+        btn.addEventListener("click", ev => {
+          ev.stopPropagation();
+          btn.classList.remove("is-happy");
+          void btn.offsetWidth;
+          btn.classList.add("is-happy");
+          bub.textContent = def.p[Math.floor(Math.random() * def.p.length)];
+          bub.classList.add("show");
+          clearTimeout(bT);
+          clearTimeout(lT);
+          bT = setTimeout(() => bub.classList.remove("show"), 1500);
+          lT = setTimeout(() => {
+            btn.classList.add("is-leaving");
+            spawned = spawned.filter(c => c !== btn);
+            setTimeout(() => btn.remove(), 340);
+          }, 5200);
+        });
+      }
+
+      document.addEventListener("click", e => {
+        if (e.button !== 0 || !(e.target instanceof Element)) return;
+        if (e.target.closest("a, button, input, summary, details, .app-frame, .desk-card, .feat-card, .panel, .privacy-band, .faq-item, .walk-card, .mood-card, .site-header, .critter-spawn, .k-split, .final-cta")) return;
+        spawnAnimalAt(e.pageX, e.pageY);
+      });
+
+      // Scroll progress & reveal
+      window.addEventListener("scroll", () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        document.getElementById("scrollBar").style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4) : 0})`;
+      }, { passive: true });
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(entries => {
+          entries.forEach(en => {
+            if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+          });
+        }, { threshold: 0.1 });
+        document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+      } else {
+        document.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
+      }
+
+      // Bindings
+      document.getElementById("heroBuddyBtn").addEventListener("click", boopBuddy);
+      document.getElementById("miniBuddyBtn").addEventListener("click", boopBuddy);
+
+      const dlBtn = document.getElementById("downloadBtn");
+      dlBtn.addEventListener("pointerenter", () => document.getElementById("heroBuddyBtn").classList.add("excited"));
+      dlBtn.addEventListener("pointerleave", () => document.getElementById("heroBuddyBtn").classList.remove("excited"));
+
+      const toggleTheme = () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(THEME_KEY, state.theme); } catch (_) {}
+        applyTheme(true);
+      };
+      document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+      document.getElementById("previewThemeBtn").addEventListener("click", toggleTheme);
+
+      const menuToggle = document.getElementById("menuToggle");
+      const mobileDrawer = document.getElementById("mobileDrawer");
+      menuToggle.addEventListener("click", () => {
+        const open = mobileDrawer.classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", String(open));
+      });
+      mobileDrawer.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+        mobileDrawer.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+      }));
+
+      document.querySelectorAll("[data-ptab]").forEach(btn => {
+        btn.addEventListener("click", () => setPreviewTab(btn.dataset.ptab));
+      });
+      document.querySelectorAll(".mood-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.goalMinutes = Number(btn.dataset.goal);
+          renderToday();
+          renderTimeline();
+        });
+      });
+      document.getElementById("pGoalMinus").addEventListener("click", () => {
+        state.goalMinutes = Math.max(120, state.goalMinutes - 20);
+        renderToday();
+        renderTimeline();
+      });
+      document.getElementById("pGoalPlus").addEventListener("click", () => {
+        state.goalMinutes = Math.min(600, state.goalMinutes + 20);
+        renderToday();
+        renderTimeline();
+      });
+      document.getElementById("pGoalSlider").addEventListener("input", e => {
+        state.goalMinutes = Number(e.target.value);
+        renderToday();
+        renderTimeline();
+      });
+      document.querySelectorAll("[data-range]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.historyRange = Number(btn.dataset.range);
+          document.querySelectorAll("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.range) === state.historyRange)));
+          renderTimeline();
+        });
+      });
+      document.getElementById("copyLinkBtn").addEventListener("click", copyLink);
+      document.getElementById("footerCopyBtn").addEventListener("click", copyLink);
+      const mobileCopyBtn = document.getElementById("mobileCopyBtn");
+      if (mobileCopyBtn) mobileCopyBtn.addEventListener("click", copyLink);
+      const mobileShareBtn = document.getElementById("mobileShareBtn");
+      if (mobileShareBtn) {
+        if (!navigator.share) mobileShareBtn.style.display = "none";
+        mobileShareBtn.addEventListener("click", async () => {
+          try {
+            await navigator.share({
+              title: "Screen Time for Windows",
+              text: "Free, open-source Windows screen-time tracker with local SQLite storage.",
+              url: window.location.href
+            });
+          } catch (_) {}
+        });
+      }
+      window.addEventListener("resize", moveTabPill);
+
+      applyTheme(false);
+      renderToday();
+      renderTimeline();
+      requestAnimationFrame(moveTabPill);
+      loadLatestRelease();
+    })();
+  </script>
+</body>
+</html>
