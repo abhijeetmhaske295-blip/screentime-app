@@ -1,101 +1,53 @@
-Screen Time Tracker
+﻿<div align="center">
+  <img src="docs/icon.png" alt="Screen Time icon" width="84" />
+  <h1>Screen Time</h1>
+  <p>A calm, local-first Windows 10/11 screen-time tracker with hourly activity bars, daily goals, streaks, and a friendly clock companion.</p>
 
-A privacy-first, local-only desktop screen time tracker and analytics dashboard for Windows and macOS. It tracks active application usage (including movie and media playback) in the background, stores all history locally in SQLite, and presents daily goals, weekly trends, Focus Score categories, and per-app breakdowns in a single-instance Electron tray app.
+  <p>
+    <a href="https://getscreentime.vercel.app/"><strong>Website &amp; Live Demo</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest"><strong>Download Latest (.exe)</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/abhijeetmhaske295-blip/screentime-app/issues"><strong>Report an Issue</strong></a>
+  </p>
+</div>
 
-Download
+---
 
-Pre-built installers for Windows (.exe) and macOS (.dmg / .zip) are available on the Releases page.
+[docs/screenshot-1.png]
 
-Windows: Download and run Screen Time Tracker Setup 0.0.0.exe. If Windows SmartScreen appears, click More info → Run anyway.
+## Features
 
-macOS (Apple Silicon): Open Screen Time Tracker-0.0.0-arm64.dmg and drag Screen Time Tracker to Applications. On first launch, right-click → Open to bypass Gatekeeper, and grant Accessibility permission in System Settings if prompted so the tracker can read the frontmost app.
+- **Hourly stacked bar chart (`06`–`23`):** Hover, click, or scrub active hours to see which Windows apps led each block.
+- **Category tracking & live reclassification:** Group apps into *Focus*, *Browsing*, *Entertainment*, and *Other* and click any pill to switch categories on the fly.
+- **Daily goals & 30-day streaks:** Set a daily limit from 15 minutes to 24 hours and track consistency across a 30-day heatmap or 7-day bar chart.
+- **Clock companion:** A minimal cat-ear desk buddy whose mood shifts with your daily progress (*Fresh start*, *Cozy focus*, *Almost there*, *Rest eyes*).
+- **Warm ceramic themes:** Toggle smoothly between dark charcoal (`#1b1a18`) and soft linen light (`#e6e0d6`).
+- **Local-first storage:** Usage logs and settings live in a local SQLite database (`app_usage`, `hourly_usage`, `settings`) on your PC.
 
-Features
+## Screenshots
 
-100% Local & Private: Usage data is stored locally in SQLite (screentime.db) with no cloud sync or external telemetry.
+| Today | Timeline & Apps | Settings |
+| :---: | :---: | :---: |
+| [docs/screenshot-1.png] | [docs/screenshot-2.png] | [docs/screenshot-3.png] |
 
-Smart Idle & Movie/Media Tracking: Polls the active foreground app every 2 seconds and pauses after 60+ seconds of inactivity—while continuing to count time when you're watching movies or shows (detecting active audio via pycaw or fullscreen media/browsers on Windows, and PreventUserIdleDisplaySleep on macOS).
+## Download & Install
 
-System Tray & Auto-Start at Login: Starts quietly in the system tray (with a single-instance lock) and includes an Auto-Start at Login toggle in Settings (app.setLoginItemSettings).
+1. Visit **[getscreentime.vercel.app](https://getscreentime.vercel.app/)** or the **[Latest Release](https://github.com/abhijeetmhaske295-blip/screentime-app/releases/latest)** page.
+2. Download the Windows `.exe` installer (64-bit Windows 10 / 11).
+3. Run the installer—no account or cloud sign-in required.
 
-Focus Score & App Categories: Tag apps as Focus, Browsing, Entertainment, or Other in Insights to track your Focus Score and time split.
+> **Windows SmartScreen notice:** Because this open-source build is not yet signed with a commercial code-signing certificate, Windows may show *Windows protected your PC*. You can inspect the source code here anytime, then choose **More info → Run anyway** if you trust the build.
 
-Analytics Dashboard: Built with React, TypeScript, Recharts, and Lucide—featuring daily goal progress, weekly usage charts, and per-app rankings.
+## Privacy & Architecture
 
-Bundled Standalone Backend: Packages the Python FastAPI server with PyInstaller so end users can run the app without installing Python.
+- **Frontend:** Electron + React + TypeScript
+- **Backend:** FastAPI running locally at `http://127.0.0.1:8000`
+- **Database:** Local SQLite (`screentime.db`) with parameterized queries
+- **Update checks:** The packaged app includes an update check against GitHub Releases so it can notify you when a new version is published. No account, ads, or analytics telemetry are included.
 
-Architecture
+## Links
 
-Backend (backend/)
-
-FastAPI + Uvicorn (127.0.0.1:8000) serving /health, /stats, /stats/daily, and /limits.
-
-SQLite (backend/database.py) storing per-app daily usage (configurable via SCREENTIME_DB_PATH, defaulting to the user-data directory in packaged builds).
-
-Cross-Platform Tracker (backend/tracker.py) running in a daemon thread:
-
-Windows: win32gui, win32process, psutil, GetLastInputInfo, and pycaw audio/fullscreen media detection.
-
-macOS: osascript (System Events), ioreg (HIDIdleTime), and pmset -g assertions media detection.
-
-Frontend (frontend/src/)
-
-React 19 + TypeScript + Vite dashboard (Overview, Applications, Insights, Settings).
-
-Desktop Shell (frontend/electron/)
-
-Electron (main.cjs, preload.cjs) managing the system tray, single-instance lock, login auto-start IPC, and dashboard window.
-
-Checks http://127.0.0.1:8000/health on startup and launches the bundled screentime-backend executable if no backend is already running.
-
-Local Development
-
-Prerequisites
-
-Python 3.11+
-
-Node.js 22+
-
-1. Start the Python Backend
-
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS:
-# source .venv/bin/activate
-
-pip install -r requirements.txt
-python -m backend.main
-
-
-The API will be available at http://127.0.0.1:8000.
-
-2. Start the Frontend & Electron App
-
-cd frontend
-npm install
-
-# Run Vite dev server (http://127.0.0.1:5173)
-npm run dev
-
-# In a second terminal, launch Electron in dev mode
-npm run electron:show
-
-
-3. Build Desktop Installer Locally
-
-cd frontend
-npm run build:desktop
-
-
-Outputs are written to frontend/release/ (keeping Vite's frontend/dist/ separate).
-
-Automated Releases (CI/CD)
-
-Pushing a version tag (e.g., v1.0.9) triggers .github/workflows/release.yml on both windows-latest and macos-latest:
-
-Freezes backend/main.py into a standalone screentime-backend binary via PyInstaller (--noconsole on Windows).
-
-Builds the React frontend with Vite and packages the app + bundled backend with electron-builder.
-
-Attaches the Windows .exe and macOS .dmg / .zip installers to the GitHub Release.
+- **Website:** https://getscreentime.vercel.app/
+- **Releases:** https://github.com/abhijeetmhaske295-blip/screentime-app/releases
+- **Issues:** https://github.com/abhijeetmhaske295-blip/screentime-app/issues
